@@ -6,16 +6,20 @@
 <title>Amigo invisible</title>
 <link rel="stylesheet" href="./styles/base.css">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
-<link rel="stylesheet" href="./styles/viewport.css?v=1.1.0">
+<link rel="stylesheet" href="./styles/viewport.css?v=1.1.1">
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
-<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list" aria-hidden="true">☷</span>Mis sorteos invisibles</a><a href="#create-panel"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear un nuevo sorteo</a><a href="#history"><span class="ui-icon icon-history" aria-hidden="true">◷</span>Histórico</a><a href="#support">Soporte</a><a id="admin-link" href="#admin" hidden>Administración</a></nav>
+<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list" aria-hidden="true">☷</span>Mis sorteos invisibles</a><a href="#create-panel"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear un nuevo sorteo</a><a href="#history"><span class="ui-icon icon-history" aria-hidden="true">◷</span>Histórico</a><a id="admin-link" href="#admin" hidden><span class="ui-icon icon-admin" aria-hidden="true">⚙</span>Administración</a></nav>
 </details>
 <a class="brand" href="./"><span class="brand-hug" aria-hidden="true"><span></span><span></span></span>Amigo invisible</a>
 </div>
 <button type="button" id="open-login" hidden><span class="ui-icon icon-enter" aria-hidden="true">↪</span>Iniciar sesión</button>
+<div class="header-actions">
+<a id="support-link" href="#support" aria-label="Soporte" title="Soporte">
+<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2zm16 0h-3a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 0 2-2zm0 3v1a4 4 0 0 1-4 4h-4"/></svg>
+</a>
 <details id="account-menu" class="account-menu" hidden>
 <summary aria-label="Mi cuenta"><img id="header-avatar" class="avatar" alt="" hidden><span id="header-initial" class="avatar" aria-hidden="true"></span><span class="account-chevron" aria-hidden="true"></span></summary>
 <section id="account" aria-labelledby="account-title">
@@ -33,6 +37,7 @@
 <p id="account-message" role="status" hidden></p>
 </section>
 </details>
+</div>
 </header>
 <dialog id="profile-dialog" aria-labelledby="profile-title">
 <div class="dialog-heading"><h2 id="profile-title">Editar perfil</h2><button type="button" id="close-profile" class="secondary" aria-label="Cerrar edición de perfil">×</button></div>
@@ -173,6 +178,6 @@
 <section id="feedback" hidden aria-label="Estado"><p id="message" role="status"></p></section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <span id="site-version">v1.1.0</span></footer>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <span id="site-version">v1.1.1</span></footer>
 <script type="module" src="./scripts/app.js?v=1.1.0"></script>
 </html>
