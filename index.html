@@ -6,14 +6,15 @@
 <title>Amigo invisible</title>
 <link rel="stylesheet" href="./styles/base.css">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
+<link rel="stylesheet" href="./styles/viewport.css">
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
-<nav aria-label="Sorteos"><a href="#workspace">Mis sorteos</a><a href="#create-panel">Crear un nuevo sorteo</a><a href="#history">Histórico</a></nav>
+<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list" aria-hidden="true">☷</span>Mis sorteos</a><a href="#create-panel"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear un nuevo sorteo</a><a href="#history"><span class="ui-icon icon-history" aria-hidden="true">◷</span>Histórico</a></nav>
 </details>
 <a class="brand" href="./"><span class="brand-hug" aria-hidden="true"><span></span><span></span></span>Amigo invisible</a>
 </div>
-<button type="button" id="open-login" hidden>Iniciar sesión</button>
+<button type="button" id="open-login" hidden><span class="ui-icon icon-enter" aria-hidden="true">↪</span>Iniciar sesión</button>
 <details id="account-menu" class="account-menu" hidden>
 <summary aria-label="Mi cuenta"><img id="header-avatar" class="avatar" alt="" hidden><span id="header-initial" class="avatar" aria-hidden="true"></span><span class="account-chevron" aria-hidden="true"></span></summary>
 <section id="account" aria-labelledby="account-title">
@@ -25,7 +26,7 @@
 <div id="avatar-initial" class="avatar" aria-hidden="true"></div>
 <p><strong id="profile-name"></strong><br><span id="profile-email" class="profile-email"></span></p>
 
-<div class="profile-actions account-actions"><button type="button" id="open-profile" class="secondary">Editar perfil</button><button type="button" id="google-logout" class="secondary" hidden>Cerrar sesión</button></div>
+<div class="profile-actions account-actions"><button type="button" id="open-profile" class="secondary"><span class="ui-icon icon-edit" aria-hidden="true">✎</span>Editar perfil</button><button type="button" id="google-logout" class="secondary" hidden><span class="ui-icon icon-exit" aria-hidden="true">↗</span>Cerrar sesión</button></div>
 
 </div>
 <p id="account-message" role="status" hidden></p>
@@ -39,17 +40,17 @@
 <input id="profile-display" maxlength="100" required autocomplete="name" autofocus>
 <label for="profile-contact">Correo de contacto</label>
 <input type="email" id="profile-contact" maxlength="254" autocomplete="email" aria-describedby="profile-contact-note">
-<small id="profile-contact-note">El inicio de sesión y las inscripciones siguen asociados a tu cuenta de Google.</small>
+<small id="profile-contact-note">El acceso y las inscripciones siguen asociados al correo con el que iniciás sesión.</small>
 <label for="avatar-file">Cambiar avatar</label>
 <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp">
 <small>JPG, PNG o WebP de hasta 5 MB.</small>
 <div class="profile-actions">
-<button>Guardar perfil</button>
+<button><span class="ui-icon icon-check" aria-hidden="true">✓</span>Guardar perfil</button>
 <button type="button" id="avatar-remove" class="secondary">Quitar avatar</button>
 </div>
 </form>
 <details id="account-delete">
-<summary>Eliminar cuenta</summary>
+<summary><span class="ui-icon icon-remove" aria-hidden="true">−</span>Eliminar cuenta</summary>
 <p>Se eliminarán tu perfil y los sorteos que organizaste. Se quitarán tus inscripciones pendientes y se anonimizará tu participación en sorteos ya hechos.</p>
 <label for="delete-confirm">Escribí ELIMINAR para confirmar</label>
 <input id="delete-confirm" autocomplete="off">
@@ -59,10 +60,16 @@
 </dialog>
 <dialog id="login-dialog" aria-labelledby="login-title">
 <div class="dialog-heading"><h2 id="login-title">Iniciar sesión</h2><button type="button" id="close-login" class="secondary" aria-label="Cerrar inicio de sesión">×</button></div>
-<button type="button" id="google-login" class="secondary">Continuar con Google</button>
 <form id="login-form" class="nested">
 <label for="login-email">Correo electrónico</label><input id="login-email" type="email" autocomplete="username" maxlength="254" required>
 <label for="login-password">Contraseña</label><input id="login-password" type="password" autocomplete="current-password" required>
+<button type="button" id="google-login" class="secondary google-button">
+<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.77 7.15l7.73 6C44.42 38 47 31.85 46.98 24.55z"/>
+<path fill="#FBBC05" d="M10.54 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56z"/>
+<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.83l-7.73-6C30.02 37.62 27.25 38.5 24 38.5c-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+</svg><span>Continuar con Google</span></button>
 <div class="profile-actions"><button type="submit" id="email-submit">Iniciar sesión</button><button type="button" id="auth-mode" class="secondary">Crear una cuenta</button></div>
 </form>
 <p id="auth-status" role="status"></p>
@@ -100,7 +107,7 @@
 <p id="mine-empty" hidden>No tenés sorteos activos.</p>
 <ul id="mine"></ul>
 <details id="create-panel">
-<summary>Crear un sorteo</summary>
+<summary><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear un sorteo</summary>
 <form id="create" class="nested">
 <label for="title">Nombre del sorteo</label><input id="title" maxlength="100" required>
 <label for="gift">Fecha de entrega del regalo</label><input id="gift" type="date" required>
@@ -110,7 +117,7 @@
 <label for="before">Días antes de la entrega en que cierra la inscripción</label>
 <input id="before" type="number" min="1" max="3650" value="7" required>
 <p id="date-preview" role="status"></p>
-<button>Crear sorteo</button>
+<button><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear sorteo</button>
 </form>
 </details>
 </section>
@@ -122,15 +129,15 @@
 <section id="event" hidden aria-labelledby="event-title">
 <h2 id="event-title"></h2>
 <dl class="dates">
-<div><dt>Cierre de inscripción</dt><dd id="close-status"></dd></div>
-<div><dt>Sorteo</dt><dd id="draw-status"></dd></div>
-<div><dt>Entrega del regalo</dt><dd id="gift-status"></dd></div>
+<div><dt><span class="ui-icon icon-clock" aria-hidden="true">◷</span>Cierre de inscripción</dt><dd id="close-status"></dd></div>
+<div><dt><span class="ui-icon icon-draw" aria-hidden="true">↻</span>Sorteo</dt><dd id="draw-status"></dd></div>
+<div><dt><span class="ui-icon icon-gift" aria-hidden="true">✦</span>Entrega del regalo</dt><dd id="gift-status"></dd></div>
 </dl>
 <p id="enrollment"></p>
 <div id="share" hidden>
 <label for="invite">Enlace de invitación</label>
 <input id="invite" readonly>
-<button id="copy" type="button">Copiar enlace</button>
+<button id="copy" type="button"><span class="ui-icon icon-copy" aria-hidden="true">⧉</span>Copiar enlace</button>
 </div>
 <form id="join" class="nested" hidden>
 <h3 id="join-title"></h3>
@@ -139,7 +146,7 @@
 <label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" maxlength="254" required>
 <button id="join-submit">Inscribirme</button>
 </form>
-<button id="run" type="button" hidden>Hacer el sorteo</button>
+<button id="run" type="button" hidden><span class="ui-icon icon-draw" aria-hidden="true">↻</span>Hacer el sorteo</button>
 <p id="personal" hidden></p>
 <div id="all" hidden><h3>Quién le regaló a quién</h3><ul id="pairs"></ul></div>
 </section>
