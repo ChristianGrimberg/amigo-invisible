@@ -39,7 +39,7 @@ function scheduleRotation() {
   control.textContent = rotationPaused ? "▶" : "Ⅱ";
   control.setAttribute("aria-label",rotationPaused ? "Reproducir carrusel" : "Pausar carrusel");
   if (!hero.hidden && !document.hidden && !rotationPaused) {
-    rotation = setInterval(() => showSlide(slideIndex + 1),3000);
+    rotation = setInterval(() => showSlide(slideIndex + 1),5000);
   }
 }
 el("hero-play").addEventListener("click",() => {
@@ -150,6 +150,7 @@ let signedIn = false;
 let currentUser = null;
 let manual = false;
 let shown = null;
+const usernameDomain = "@amigo-invisible.invalid";
 const status = el("auth-status");
 const loginDialog = el("login-dialog");
 let registering = false;
@@ -168,7 +169,7 @@ function setLoginMode(createAccount) {
   repeat.disabled = !createAccount;
   repeat.required = createAccount;
   el("repeat-password-field").hidden = !createAccount;
-  status.textContent = createAccount ? "Usá al menos 8 caracteres para la contraseña." : "";
+  status.textContent = createAccount ? "Usá un nombre de usuario de 3 a 30 caracteres y una contraseña de al menos 8." : "";
 }
 el("open-login").addEventListener("click",() => loginDialog.showModal());
 el("close-login").addEventListener("click",() => loginDialog.close());
@@ -223,6 +224,9 @@ try {
     el("join-title").textContent = manual ? "Sumar una persona" : "Inscribirme";
     el("join-submit").textContent = manual ? "Sumar al sorteo" : "Confirmar inscripción";
     el("email").readOnly = !manual;
+    const usernameAccount = !manual && event.email?.endsWith(usernameDomain);
+    el("join-email-field").hidden = Boolean(usernameAccount);
+    el("email").disabled = Boolean(usernameAccount);
     if (!manual) el("email").value = event.email ?? "";
     el("personal").hidden = !event.recipient;
     if (previousRecipient !== event.recipient || !el("personal").firstChild) {
@@ -484,10 +488,13 @@ try {
 
   function renderProfile(user, saved) {
     const googleName = user.user_metadata?.full_name || user.user_metadata?.name;
-    const display = saved?.display_name || googleName || user.email || "Mi cuenta";
+    const username = user.app_metadata?.amigo_auth === "username" && user.email?.endsWith(usernameDomain)
+      ? user.email.slice(0,-usernameDomain.length) : null;
+    const email = username === null ? user.email || "" : "";
+    const display = saved?.display_name || googleName || username || email || "Mi cuenta";
     el("profile-name").textContent = display;
-    el("profile-email").textContent = saved?.contact_email || user.email || "";
-    el("profile-contact").value = saved?.contact_email || user.email || "";
+    el("profile-email").textContent = saved?.contact_email || (username ? "@" + username : email);
+    el("profile-contact").value = saved?.contact_email || email;
     el("profile-display").value = display.slice(0,100);
     const picture = el("avatar-picture");
     picture.hidden = !saved?.avatar;
@@ -664,44 +671,41 @@ try {
     event.preventDefault();
     const isRegistration = registering;
     if (isRegistration && !validateRepeatedPassword()) return;
-    const credentials = {
-      email:el("login-email").value.trim(),
-      password:el("login-password").value
-    };
+    const username = el("login-username").value.trim().toLowerCase();
+    const password = el("login-password").value;
+    if (!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(username)) {
+      status.textContent = "Ingresá entre 3 y 30 caracteres. Podés usar letras sin acento, números, guiones y guiones bajos.";
+      return;
+    }
+    if (isRegistration && new TextEncoder().encode(password).length > 72) {
+      status.textContent = "Elegí una contraseña más corta.";
+      return;
+    }
     action(event.submitter,async () => {
-      if (isRegistration) {
-        if (current) sessionStorage.setItem(pendingKey,current);
-        const {data,error} = await client.auth.signUp({
-          ...credentials,options:{emailRedirectTo:root.href}
-        });
-        if (error) {
-          const messages = {
-            over_email_send_rate_limit:"Se alcanzó el límite de correos de confirmación. Esperá un rato antes de volver a intentar.",
-            email_address_invalid:"Supabase rechazó esta dirección. Revisá que esté bien escrita y usá un correo que pueda recibir la confirmación.",
-            email_address_not_authorized:"El servicio de correo todavía no está habilitado para esta dirección. Por ahora podés ingresar con Google.",
-            weak_password:"Elegí una contraseña más segura e ingresala en ambos campos.",
-            user_already_exists:"Ya hay una cuenta con este correo. Elegí Ya tengo cuenta."
-          };
-          throw new Error(messages[error.code] || (error.status === 429
-            ? "Hay demasiados intentos. Volvé a intentar más tarde."
-            : "No pudimos completar el registro. Volvé a intentar."));
+      const switchMode = el("auth-mode");
+      switchMode.disabled = true;
+      try {
+        if (isRegistration) {
+          const {data,error} = await client.functions.invoke("registrar-usuario",{body:{username,password}});
+          if (error || data?.code !== "created") {
+            const result = await error?.context?.json?.().catch(() => null);
+            const messages = {
+              username_taken:"Ese nombre de usuario ya está en uso. Elegí otro o iniciá sesión.",
+              signup_limit:"Hay muchas altas en este momento. Volvé a intentar en un minuto.",
+              weak_password:"Elegí una contraseña más segura e ingresala en ambos campos.",
+              invalid_input:"Revisá el nombre de usuario y las contraseñas."
+            };
+            throw new Error(messages[result?.code] || "No pudimos crear la cuenta. Volvé a intentar.");
+          }
+          setLoginMode(false);
+          el("login-username").value = username;
+          el("login-password").focus();
+          status.textContent = "Cuenta creada. Ingresá con tu usuario y contraseña.";
+        } else {
+          const {error} = await client.auth.signInWithPassword({email:username+usernameDomain,password});
+          if (error) throw new Error("No pudimos iniciar sesión. Revisá el usuario y la contraseña.");
         }
-        if (data.session) {
-          await client.auth.signOut({scope:"local"});
-          if (!loginDialog.open) loginDialog.showModal();
-        }
-        setLoginMode(false);
-        el("login-email").value = credentials.email;
-        el("login-password").focus();
-        status.textContent = data.session
-          ? "Cuenta creada. Ingresá con tu correo y contraseña."
-          : "Si el correo admite el registro, vas a recibir un enlace para confirmar la cuenta. Después ingresá con tu correo y contraseña.";
-      } else {
-        const {error} = await client.auth.signInWithPassword(credentials);
-        if (error) throw new Error(error.code === "email_not_confirmed"
-          ? "Confirmá tu correo antes de iniciar sesión."
-          : "No pudimos iniciar sesión. Revisá el correo y la contraseña.");
-      }
+      } finally { switchMode.disabled = false; }
     });
   });
   el("google-login").addEventListener("click",() => action(el("google-login"),async () => {
