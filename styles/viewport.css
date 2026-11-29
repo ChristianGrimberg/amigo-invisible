@@ -100,3 +100,12 @@ input,textarea,select { box-shadow:inset 0 1px 4px #153f7112; }
 .admin-card h3,.admin-card h4 { margin:0; }
 .admin-card p { white-space:pre-wrap; margin:.55rem 0; }
 .admin-card details { margin-top:.6rem; }
+
+.header-actions { display:flex; flex:none; align-items:center; gap:.5rem; }
+.header-actions:has(#account-menu[hidden]) #support-link { display:none; }
+#support-link {
+  display:grid; place-items:center; width:2.75rem; height:2.75rem;
+  border:1px solid #a6cae9; border-radius:.65rem; background:#e7f3ff; color:#153f71;
+}
+#support-link:hover, body:has(#support:not([hidden])) #support-link { background:#d1e7fb; }
+#support-link svg { width:1.25rem; height:1.25rem; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
