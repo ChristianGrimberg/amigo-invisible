@@ -4,188 +4,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Amigo invisible</title>
-<style>
-:root {
-  color-scheme: light;
-  background: #edf7ff;
-  color: #152c56;
-  font: 1rem/1.55 system-ui, sans-serif;
-}
-* { box-sizing: border-box; }
-body { margin: 0; }
-main { width: min(100% - 2rem, 70rem); margin: clamp(1rem, 5vw, 4rem) auto; }
-.hero {
-  width:100%;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  align-items: center;
-  overflow: hidden;
-  min-height: 23rem;
-  padding: clamp(1.5rem, 5vw, 4rem);
-  margin-bottom: 1.5rem;
-  border-radius: 2rem;
-  background: radial-gradient(ellipse at 80% 44%, #e5f7ff, transparent 48%),
-    linear-gradient(125deg, #f8fcff, #a8d8fb);
-  box-shadow: 0 24px 50px #194a801a;
-}
-h1 { margin: 0; font-size: clamp(2.65rem, 7vw, 6rem); line-height: .98; letter-spacing: -.07em; }
-.hero p { max-width: 29ch; margin: 1.1rem 0 0; font-size: clamp(1rem, 2vw, 1.2rem); }
-.scene { position: relative; aspect-ratio: 5/4; container-type: inline-size; }
-.sun {
-  position: absolute;
-  right: 12%;
-  top: 4%;
-  width: 22%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #fff0ae, #f7b94a 64%, #dd8c25);
-  box-shadow: 0 10px 22px #b9803040, inset 0 2px 4px #fff9;
-}
-.ground {
-  position: absolute;
-  inset: 74% 0 0;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, #2d65946b, transparent 67%);
-  filter: blur(.45rem);
-}
-.gift {
-  position: absolute;
-  width: 40%;
-  height: 38%;
-  bottom: 15%;
-  border-radius: 12% 12% 15% 15% / 16% 16% 19% 19%;
-  background: linear-gradient(90deg, transparent 37%, var(--ribbon) 38% 59%, transparent 60%),
-    linear-gradient(130deg, var(--light), var(--dark));
-  box-shadow: inset 0 -9px 13px #163d6829, inset -7px 0 11px #163d681f, 0 12px 18px #17396a30;
-}
-.gift::before {
-  content: "";
-  position: absolute;
-  inset: -9% -4% auto;
-  height: 27%;
-  border-radius: .6rem;
-  background: linear-gradient(90deg, transparent 38%, var(--ribbon) 39% 60%, transparent 61%),
-    linear-gradient(125deg, var(--light), var(--dark));
-  box-shadow: inset 0 2px 3px #fff9, 0 5px 6px #17396a36;
-}
-.bow {
-  position: absolute;
-  bottom: 105%;
-  left: 25%;
-  width: 50%;
-  height: 30%;
-  color: var(--ribbon);
-}
-.bow::before, .bow::after {
-  content: "";
-  position: absolute;
-  width: 50%;
-  height: 70%;
-  border: .26rem solid currentColor;
-  border-radius: 75% 60% 20% 75%;
-  transform: rotate(24deg);
-}
-.bow::after { right: 0; transform: scaleX(-1) rotate(24deg); }
-.gift-sky { --light: #81ccff; --dark: #328bc7; --ribbon: #fff9eb; left: 12%; transform: rotate(-12deg); }
-.gift-white { --light: #fff; --dark: #c6e2f7; --ribbon: #2378b5; right: 12%; bottom: 12%; transform: rotate(13deg); }
-.heart {
-  position: absolute;
-  z-index: 1;
-  left: 43%;
-  top: 18%;
-  font: 900 23cqw/.9 system-ui, sans-serif;
-  color: #164e9b;
-  text-shadow: 0 .06em #133971, 0 .13em .16em #12396c48;
-  transform: rotate(-9deg);
-}
-.spark { position: absolute; border-radius: 50%; background: white; box-shadow: 0 0 .9rem #fff; }
-.spark-left { left: 8%; top: 23%; width: 3%; aspect-ratio: 1; }
-.spark-right { right: 8%; bottom: 27%; width: 2%; aspect-ratio: 1; }
-h2 { margin-top: 0; font-size: clamp(1.3rem, 3vw, 1.65rem); letter-spacing: -.035em; }
-form, section:not(.hero) {
-  width: min(100%, 48rem);
-  margin: 1rem auto;
-  padding: clamp(1rem, 5vw, 2rem);
-  background: #fff;
-  border: 1px solid #cfe5f8;
-  border-radius: 1.25rem;
-  box-shadow: 0 12px 30px #194a8010;
-}
-label { display: block; font-weight: 700; margin-top: 1rem; }
-form > label:first-child { margin-top: 0; }
-small { display: block; margin: .2rem 0 .5rem; color: #405778; }
-textarea, input, button { font: inherit; border-radius: .65rem; padding: .7rem .85rem; }
-textarea, input { display: block; width: 100%; background: #f7fbff; color: inherit; border: 1px solid #7898ba; }
-textarea { resize: vertical; }
-button { cursor: pointer; color: #fff; background: #16508c; border: 0; font-weight: 700; }
-button:hover { background: #103b71; }
-button:disabled { opacity: .65; cursor: wait; }
-form button { margin-top: 1rem; }
-:focus-visible { outline: 3px solid #a26200; outline-offset: 3px; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; margin-bottom: 1rem; }
-.row label { grid-column: 1 / -1; overflow-wrap: anywhere; }
-#error { color: #9d301d; font-weight: 700; }
-#recipient { font-size: 1.5rem; font-weight: 700; overflow-wrap: anywhere; }
-@media (max-width: 43rem) {
-  .hero { grid-template-columns: 1fr; gap: 0; min-height: auto; border-radius: 1.25rem; }
-  .scene { width: min(100%, 22rem); justify-self: center; }
-}
-
-select { font: inherit; color: inherit; background: #f7fbff; border: 1px solid #7898ba; border-radius: .65rem; padding: .7rem .85rem; width: 100%; }
-a { color: #16508c; }
-summary { cursor: pointer; font-weight: 700; }
-.nested { width: 100%; padding: 0; border: 0; box-shadow: none; }
-.dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }
-.dates > div { background: #edf7ff; padding: .75rem; border-radius: .65rem; }
-.dates dt { font-weight: 700; }
-.dates dd { margin: .2rem 0 0; }
-#share button, #run { margin-top: .75rem; }
-#personal { font-size: 1.25rem; font-weight: 700; }
-#feedback p { margin: 0; }
-
-.site-header,.site-footer { width:min(100% - 2rem,70rem); margin-inline:auto; padding:1rem 0; }
-.site-header { display:flex; align-items:center; gap:1rem; border-bottom:1px solid #cfe5f8; }
-.brand { color:#152c56; text-decoration:none; font-size:1.1rem; font-weight:800; }
-.site-footer { border-top:1px solid #cfe5f8; color:#405778; font-size:.9rem; }
-.avatar { width:4.25rem; height:4.25rem; object-fit:cover; border-radius:50%; background:#cfe5f8; }
-#avatar-initial { display:grid; place-items:center; color:#153f71; font-weight:800; font-size:1.65rem; }
-#avatar-initial[hidden] { display:none; }
-.profile-email { overflow-wrap:anywhere; }
-.profile-actions { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:1rem; }
-.secondary { background:#e7f3ff; color:#153f71; }
-.secondary:hover { background:#d1e7fb; }
-.danger { background:#a42935; }
-.danger:hover { background:#7c1d27; }
-
-.site-header { justify-content:space-between; position:relative; z-index:2; }
-.account-menu { position:relative; flex:none; }
-.account-menu > summary {
-  display:flex; align-items:center; gap:.65rem; list-style:none;
-  padding:.55rem .8rem; border:1px solid #a6cae9; border-radius:.65rem;
-  background:#e7f3ff; color:#153f71;
-}
-.account-menu > summary::-webkit-details-marker { display:none; }
-.account-chevron {
-  width:.45rem; height:.45rem; border-right:2px solid; border-bottom:2px solid;
-  transform:translateY(-.12rem) rotate(45deg);
-}
-.account-menu[open] .account-chevron { transform:translateY(.12rem) rotate(225deg); }
-#account {
-  position:absolute; top:calc(100% + .55rem); right:0;
-  width:min(23rem,calc(100vw - 2rem)); max-height:calc(100dvh - 6rem);
-  overflow-y:auto; margin:0; overscroll-behavior:contain;
-}
-#profile-message { color:#153f71; margin-bottom:0; }
-</style>
-<header class="site-header"><a class="brand" href="./">Amigo invisible</a>
-<details id="account-menu" class="account-menu">
-<summary><span>Mi cuenta</span><span class="account-chevron" aria-hidden="true"></span></summary>
+<link rel="stylesheet" href="./styles/base.css">
+<link rel="stylesheet" href="./styles/navigation.css">
+<header class="site-header">
+<div class="brand-group">
+<details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
+<nav aria-label="Sorteos"><a href="#workspace">Mis sorteos</a><a href="#create-panel">Crear un nuevo sorteo</a><a href="#history">Histórico</a></nav>
+</details>
+<a class="brand" href="./">Amigo invisible</a>
+</div>
+<button type="button" id="google-login" hidden>Iniciar sesión</button>
+<details id="account-menu" class="account-menu" hidden>
+<summary aria-label="Mi cuenta"><img id="header-avatar" class="avatar" alt="" hidden><span id="header-initial" class="avatar" aria-hidden="true"></span><span class="account-chevron" aria-hidden="true"></span></summary>
 <section id="account" aria-labelledby="account-title">
 <h2 id="account-title">Mi cuenta</h2>
-<button type="button" id="google-login" hidden>Continuar con Google</button>
-<p id="auth-status" role="status">Verificando la sesión…</p>
+
+
 <div id="profile" hidden>
 <img id="avatar-picture" class="avatar" alt="Avatar de tu cuenta" hidden>
 <div id="avatar-initial" class="avatar" aria-hidden="true"></div>
@@ -217,13 +51,14 @@ summary { cursor: pointer; font-weight: 700; }
 </section>
 </details>
 </header>
+<p id="auth-status" class="auth-note" role="status">Verificando la sesión…</p>
 <main>
 <section class="hero" aria-labelledby="hero-title">
-  <div>
+  <div id="hero-copy">
     <h1 id="hero-title">Amigo invisible</h1>
-    <p>Un regalo sorpresa para celebrar la amistad.</p>
+    <p id="hero-description">Un regalo sorpresa para celebrar la amistad.</p>
   </div>
-  <div class="scene" aria-hidden="true">
+  <div class="scene" id="hero-scene" data-scene="gifts" aria-hidden="true">
     <span class="sun"></span>
     <span class="spark spark-left"></span>
     <span class="spark spark-right"></span>
@@ -231,10 +66,22 @@ summary { cursor: pointer; font-weight: 700; }
     <span class="gift gift-sky"><span class="bow"></span></span>
     <span class="gift gift-white"><span class="bow"></span></span>
     <span class="heart">♥</span>
+    <span class="scene-object" id="scene-object"></span>
+  </div>
+  <div class="hero-controls" aria-label="Controles del carrusel">
+    <button type="button" id="hero-prev" aria-label="Anterior">‹</button>
+    <div class="hero-pages" aria-label="Diapositivas">
+      <button type="button" aria-label="Amigo invisible" aria-current="true" data-slide="0"></button>
+      <button type="button" aria-label="Organizar un sorteo" data-slide="1"></button>
+      <button type="button" aria-label="Privacidad" data-slide="2"></button>
+      <button type="button" aria-label="Día del regalo" data-slide="3"></button>
+    </div>
+    <button type="button" id="hero-next" aria-label="Siguiente">›</button>
   </div>
 </section>
 <section id="workspace" hidden aria-labelledby="mine-title">
-<h2 id="mine-title">Mis sorteos</h2>
+<h2 id="mine-title" tabindex="-1">Mis sorteos</h2>
+<p id="mine-empty" hidden>No tenés sorteos activos.</p>
 <ul id="mine"></ul>
 <details id="create-panel">
 <summary>Crear un sorteo</summary>
@@ -250,6 +97,11 @@ summary { cursor: pointer; font-weight: 700; }
 <button>Crear sorteo</button>
 </form>
 </details>
+</section>
+<section id="history" hidden aria-labelledby="history-title">
+<h2 id="history-title" tabindex="-1">Histórico</h2>
+<p id="history-empty" hidden>Todavía no tenés sorteos finalizados.</p>
+<ul id="past"></ul>
 </section>
 <section id="event" hidden aria-labelledby="event-title">
 <h2 id="event-title"></h2>
@@ -279,380 +131,5 @@ summary { cursor: pointer; font-weight: 700; }
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
 <footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad.</footer>
-<script type="module">
-
-const el = id => document.getElementById(id);
-const root = new URL("./", location.href);
-const params = new URLSearchParams(location.search);
-const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-const invitation = params.get("sorteo");
-const eventLink = id => new URL("?sorteo=" + id, root).href;
-const dateFmt = new Intl.DateTimeFormat("es-AR", {dateStyle:"medium", timeZone:"UTC"});
-const ms = 86400000;
-const dateTime = date => Date.parse(date + "T00:00:00Z");
-const displayDate = date => dateFmt.format(dateTime(date));
-const localDate = () => new Intl.DateTimeFormat("sv-SE", {
-  timeZone:"America/Argentina/Buenos_Aires", year:"numeric", month:"2-digit", day:"2-digit"
-}).format();
-const daysBetween = (date,today) => Math.round((dateTime(date)-dateTime(today))/ms);
-const until = (date,today) => {
-  const days = daysBetween(date,today);
-  if (days < 0) return displayDate(date) + " · Fecha cumplida";
-  if (days === 0) return displayDate(date) + " · Hoy";
-  return displayDate(date) + (days === 1 ? " · Falta 1 día" : " · Faltan " + days + " días");
-};
-
-function profileFeedback(message) {
-  el("profile-message").textContent = message;
-  el("profile-message").hidden = !message;
-}
-const accountMenu = el("account-menu");
-document.addEventListener("click", event => {
-  if (accountMenu.open && !accountMenu.contains(event.target)) accountMenu.open = false;
-});
-accountMenu.addEventListener("keydown", event => {
-  if (event.key !== "Escape" || !accountMenu.open) return;
-  event.preventDefault();
-  accountMenu.open = false;
-  accountMenu.querySelector("summary").focus();
-});
-
-function feedback(message) {
-  el("message").textContent = message;
-  el("feedback").hidden = !message;
-}
-function closingDate() {
-  const before = Number(el("before").value);
-  const gift = dateTime(el("gift").value);
-  if (!Number.isInteger(before) || before < 1 || before > 3650 || !Number.isFinite(gift)) return "";
-  return new Date(gift - before * ms).toISOString().slice(0,10);
-}
-function preview() {
-  const close = closingDate();
-  el("cap-field").hidden = el("mode").value !== "fixed";
-  el("date-preview").textContent = close ? "Cierre: " + until(close,localDate()) : "";
-}
-el("create").addEventListener("input",preview);
-
-let current = uuid.test(invitation ?? "") ? invitation : null;
-let signedIn = false;
-let currentUser = null;
-let manual = false;
-let shown = null;
-const status = el("auth-status");
-try {
-  const {createClient} = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm");
-  const client = createClient(
-    "https://ewrxopsjixniosjvcgfq.supabase.co",
-    "sb_publishable_iBBxPPbtefnKDi8J49tjkA_VjSrMiSN",
-    { auth: { flowType: "pkce", detectSessionInUrl: true } }
-  );
-  const rpc = async (name,args) => {
-    const {data,error} = await client.rpc("amigo_" + name,args);
-    if (error) throw error;
-    return data;
-  };
-
-  function render(event) {
-    shown = event;
-    el("event").hidden = false;
-    el("event-title").textContent = event.title;
-    el("close-status").textContent = until(event.close,event.today);
-    el("gift-status").textContent = until(event.gift,event.today);
-    const pending = daysBetween(event.close,event.today);
-    el("draw-status").textContent = event.drawn ? "Realizado" :
-      pending > 0 ? until(event.close,event.today) :
-      event.total < 2 ? "Pendiente · se requieren dos personas" : "Pendiente de realizar";
-    const count = event.capacity ? event.total + " de " + event.capacity : String(event.total);
-    el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
-      (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
-    el("share").hidden = !event.owner;
-    el("invite").value = eventLink(current);
-    el("run").hidden = !event.can_draw;
-    const nextManual = Boolean(event.can_add);
-    if (manual !== nextManual) el("join").reset();
-    manual = nextManual;
-    el("join").hidden = !(manual || (event.open && !event.joined && event.email));
-    el("join-title").textContent = manual ? "Sumar una persona" : "Inscribirme";
-    el("join-submit").textContent = manual ? "Sumar al sorteo" : "Confirmar inscripción";
-    el("email").readOnly = !manual;
-    if (!manual) el("email").value = event.email ?? "";
-    el("personal").hidden = !event.recipient;
-    el("personal").textContent = event.recipient ? "Te toca regalarle a " + event.recipient + "." : "";
-    el("all").hidden = !event.pairs;
-    el("pairs").replaceChildren(...(event.pairs ?? []).map(([giver,receiver]) => {
-      const li = document.createElement("li");
-      li.textContent = giver + " → " + receiver;
-      return li;
-    }));
-  }
-
-  async function loadEvent() {
-    const id = current;
-    const user = currentUser;
-    if (!signedIn || !id) return;
-    const event = await rpc("get",{p_event:id});
-    if (signedIn && current === id && currentUser === user) render(event);
-  }
-  async function loadMine() {
-    const user = currentUser;
-    const events = await rpc("list");
-    if (!signedIn || currentUser !== user) return;
-    el("mine").replaceChildren(...events.map(event => {
-      const li = document.createElement("li");
-      const a = document.createElement("a");
-      a.href = eventLink(event.id);
-      a.textContent = event.title;
-      li.append(a);
-      return li;
-    }));
-  }
-  function errorText(error) {
-    if (error.code === "PGRST202") return "El servicio de sorteos todavía no está configurado.";
-    if (error.code === "23514" || error.code === "23502") return "Revisá los datos del formulario.";
-    return error.code === "P0001" || !error.code && error instanceof Error
-      ? error.message : "No pudimos completar la operación. Volvé a intentar.";
-  }
-  async function action(button, work) {
-    if (button.disabled) return;
-    button.disabled = true;
-    const report = accountMenu.contains(button) ? profileFeedback : feedback;
-    report("");
-    try { await work(); } catch (error) { report(errorText(error)); }
-    finally { button.disabled = false; }
-  }
-
-  el("create").addEventListener("submit",event => {
-    event.preventDefault();
-    action(event.submitter,async () => {
-      const close = closingDate();
-      const fixed = el("mode").value === "fixed";
-      const capacity = Number(el("cap").value);
-      if (!close || close <= localDate()) throw new Error("Elegí un cierre posterior a hoy.");
-      if (fixed && (!Number.isInteger(capacity) || capacity < 2 || capacity > 50)) {
-        throw new Error("Ingresá un cupo de 2 a 50 personas.");
-      }
-      const id = await rpc("create",{
-        p_title:el("title").value, p_gift:el("gift").value, p_close:close,
-        p_capacity:fixed ? capacity : null
-      });
-      location.assign(eventLink(id));
-    });
-  });
-  el("join").addEventListener("submit",event => {
-    event.preventDefault();
-    action(event.submitter,async () => {
-      await rpc("join",{p_event:current,p_name:el("full-name").value,
-        p_phone:el("phone").value,p_email:el("email").value,p_manual:manual});
-      el("join").reset();
-      feedback(manual ? "Persona agregada." : "Inscripción confirmada.");
-      await Promise.all([loadEvent(),loadMine()]);
-    });
-  });
-  el("run").addEventListener("click",() => {
-    if (!shown?.can_draw || !confirm("¿Hacer el sorteo con las personas inscriptas?")) return;
-    action(el("run"),async () => {
-      await rpc("draw",{p_event:current});
-      await loadEvent();
-      feedback("Sorteo realizado.");
-    });
-  });
-  el("copy").addEventListener("click",async () => {
-    try { await navigator.clipboard.writeText(el("invite").value); feedback("Enlace copiado."); }
-    catch { el("invite").focus(); el("invite").select(); feedback("Enlace seleccionado para copiar."); }
-  });
-
-  const pendingKey = "amigo-invitation";
-  const oauthError = params.has("error") || new URLSearchParams(location.hash.slice(1)).has("error");
-  const {data,error} = await client.auth.getSession();
-  if (params.has("code") || oauthError) {
-    const pending = sessionStorage.getItem(pendingKey);
-    if (uuid.test(pending ?? "")) current = pending;
-    history.replaceState(null,"",current ? eventLink(current) : root.href);
-    sessionStorage.removeItem(pendingKey);
-  }
-
-  let profile = null;
-  let inactivityTimer;
-  let activityKey;
-  let lastWrite = 0;
-  const idleMs = 30 * 60 * 1000;
-
-  function renderProfile(user, saved) {
-    const googleName = user.user_metadata?.full_name || user.user_metadata?.name;
-    const display = saved?.display_name || googleName || user.email || "Mi cuenta";
-    el("profile-name").textContent = display;
-    el("profile-email").textContent = user.email || "";
-    el("profile-display").value = display.slice(0,100);
-    const picture = el("avatar-picture");
-    picture.hidden = !saved?.avatar;
-    if (saved?.avatar) picture.src = saved.avatar;
-    else picture.removeAttribute("src");
-    el("avatar-initial").hidden = Boolean(saved?.avatar);
-    el("avatar-initial").textContent = Array.from(display.trim())[0]?.toLocaleUpperCase("es-AR") || "?";
-  }
-
-  async function loadProfile(user) {
-    const {data,error} = await client.from("amigo_profiles").select("display_name,avatar")
-      .eq("user_id",user.id).maybeSingle();
-    if (currentUser !== user.id) return;
-    if (error) throw error;
-    profile = data;
-    renderProfile(user,profile);
-  }
-
-  async function avatarData(file) {
-    if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 5*1024*1024) {
-      throw new Error("Elegí una imagen JPG, PNG o WebP de hasta 5 MB.");
-    }
-    const image = await createImageBitmap(file);
-    try {
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 144;
-      const edge = Math.min(image.width,image.height);
-      canvas.getContext("2d").drawImage(image,(image.width-edge)/2,(image.height-edge)/2,edge,edge,0,0,144,144);
-      const data = canvas.toDataURL("image/webp",.75);
-      if (!data.startsWith("data:image/webp;base64,") || data.length > 45000) {
-        throw new Error("No pudimos preparar el avatar. Probá con otra imagen.");
-      }
-      return data;
-    } finally { image.close(); }
-  }
-
-  async function saveProfile(removeAvatar) {
-    const {data:{user},error} = await client.auth.getUser();
-    if (error || !user || user.id !== currentUser) throw new Error("Volvé a iniciar sesión.");
-    const displayName = el("profile-display").value.trim();
-    if (!displayName) throw new Error("Ingresá un nombre para mostrar.");
-    const file = el("avatar-file").files[0];
-    const avatar = removeAvatar ? null : file ? await avatarData(file) : profile?.avatar ?? null;
-    const {error: writeError} = await client.from("amigo_profiles")
-      .upsert({user_id:user.id,display_name:displayName,avatar});
-    if (writeError) throw writeError;
-    if (currentUser !== user.id) return;
-    profile = {display_name:displayName,avatar};
-    el("avatar-file").value = "";
-    renderProfile(user,profile);
-    profileFeedback("Perfil guardado.");
-  }
-
-  function checkIdle() {
-    clearTimeout(inactivityTimer);
-    if (!signedIn || !activityKey) return false;
-    const remaining = idleMs - (Date.now() - Number(localStorage.getItem(activityKey)));
-    if (remaining <= 0) {
-      localStorage.removeItem(activityKey);
-      refreshSession(null);
-      status.textContent = "Sesión cerrada por inactividad.";
-      client.auth.signOut({scope:"local"}).catch(() => {});
-      return false;
-    }
-    inactivityTimer = setTimeout(checkIdle,remaining + 20);
-    return true;
-  }
-  function noteActivity(event) {
-    if (!event.isTrusted || document.hidden || !checkIdle()) return;
-    const now = Date.now();
-    if (now - lastWrite < 1000) return;
-    lastWrite = now;
-    localStorage.setItem(activityKey,String(now));
-    checkIdle();
-  }
-  for (const event of ["pointerdown","keydown","input","scroll"]) {
-    window.addEventListener(event,noteActivity,{passive:true,capture:true});
-  }
-  window.addEventListener("storage",event => { if (event.key === activityKey) checkIdle(); });
-  document.addEventListener("visibilitychange",() => { if (!document.hidden) checkIdle(); });
-
-  el("profile-form").addEventListener("submit",event => {
-    event.preventDefault();
-    action(event.submitter,() => saveProfile(false));
-  });
-  el("avatar-remove").addEventListener("click",() => action(el("avatar-remove"),() => saveProfile(true)));
-  el("delete-confirm").addEventListener("input",() => {
-    el("delete-account").disabled = el("delete-confirm").value.trim() !== "ELIMINAR";
-  });
-  el("delete-account").addEventListener("click",() => action(el("delete-account"),async () => {
-    if (el("delete-confirm").value.trim() !== "ELIMINAR") return;
-    await rpc("delete_account");
-    if (activityKey) localStorage.removeItem(activityKey);
-    refreshSession(null);
-    await client.auth.signOut({scope:"local"});
-    location.replace(root.href);
-  }));
-
-  function refreshSession(session) {
-    const nextUser = session?.user?.id ?? null;
-    if (nextUser !== currentUser || !nextUser) {
-      el("event").hidden = true;
-      el("personal").textContent = "";
-      el("pairs").replaceChildren();
-      el("mine").replaceChildren();
-      el("join").reset();
-      shown = null;
-      feedback("");
-    }
-    if (nextUser !== currentUser) {
-      clearTimeout(inactivityTimer);
-      profile = null;
-      profileFeedback("");
-      el("profile-form").reset();
-      el("profile-details").open = false;
-      el("account-delete").open = false;
-      el("delete-confirm").value = "";
-      el("delete-account").disabled = true;
-      el("profile-email").textContent = "";
-      el("profile-name").textContent = "";
-      el("avatar-picture").removeAttribute("src");
-      activityKey = nextUser ? "amigo-idle-" + nextUser : null;
-      lastWrite = 0;
-      if (activityKey && (params.has("code") || localStorage.getItem(activityKey) === null)) {
-        localStorage.setItem(activityKey,String(Date.now()));
-      }
-    }
-    currentUser = nextUser;
-    signedIn = Boolean(session);
-    el("workspace").hidden = !signedIn;
-    el("profile").hidden = !signedIn;
-    if (signedIn && !checkIdle()) return;
-    if (session) {
-      renderProfile(session.user,null);
-      setTimeout(() => loadProfile(session.user).catch(problem => feedback(errorText(problem))),0);
-    }
-    el("google-login").hidden = signedIn;
-    el("google-logout").hidden = !signedIn;
-    status.textContent = signedIn ? "Sesión iniciada con Google." :
-      oauthError || error ? "No se pudo completar el acceso. Volvé a intentar." :
-      current ? "Iniciá sesión para ver la invitación e inscribirte." : "Iniciá sesión para organizar un sorteo.";
-    if (signedIn) setTimeout(() => {
-      if (!signedIn) return;
-      Promise.all([loadMine(),loadEvent()]).catch(problem => feedback(errorText(problem)));
-    },0);
-  }
-  refreshSession(data.session);
-  client.auth.onAuthStateChange((event,session) => {
-    if (event !== "INITIAL_SESSION" && (session?.user?.id ?? null) !== currentUser) refreshSession(session);
-  });
-
-  el("google-login").addEventListener("click",() => action(el("google-login"),async () => {
-    if (current) sessionStorage.setItem(pendingKey,current);
-    else sessionStorage.removeItem(pendingKey);
-    const {error: signInError} = await client.auth.signInWithOAuth({
-      provider:"google",options:{redirectTo:root.href}
-    });
-    if (signInError) throw signInError;
-  }));
-  el("google-logout").addEventListener("click",() => action(el("google-logout"),async () => {
-    const key = activityKey;
-    const {error: signOutError} = await client.auth.signOut({scope:"local"});
-    if (signOutError) throw signOutError;
-    if (key) localStorage.removeItem(key);
-  }));
-  setInterval(() => {
-    if (signedIn && current && !document.hidden) loadEvent().catch(() => {});
-  },30000);
-} catch {
-  status.textContent = "El inicio de sesión no está disponible en este momento.";
-}
-</script>
+<script type="module" src="./scripts/app.js"></script>
 </html>
