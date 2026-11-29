@@ -28,6 +28,12 @@ form button{margin-top:1rem}
 </style>
 <main>
 <header><h1>Amigo invisible</h1><p>Organizá el sorteo y compartí una asignación por persona.</p></header>
+<section id="account" aria-labelledby="account-title">
+<h2 id="account-title">Mi cuenta</h2>
+<button type="button" id="google-login" hidden>Continuar con Google</button>
+<button type="button" id="google-logout" hidden>Cerrar sesión</button>
+<p id="auth-status" role="status"></p>
+</section>
 <form id="draw">
 <label for="names">Participantes</label>
 <small id="names-help">Escribí un nombre distinto por línea. De 2 a 50 personas.</small>
@@ -185,6 +191,7 @@ byId("draw").addEventListener("submit", event => {
 function showPage() {
   const assignmentPage = location.hash.startsWith("#regalo=");
   byId("draw").hidden = assignmentPage;
+  byId("account").hidden = assignmentPage;
   byId("links").hidden = assignmentPage || !byId("rows").children.length;
   byId("reveal").hidden = !assignmentPage;
   byId("recipient").hidden = true;
@@ -208,5 +215,72 @@ function showPage() {
 }
 window.addEventListener("hashchange", showPage);
 showPage();
+</script>
+<script type="module">
+const login = document.getElementById("google-login");
+const logout = document.getElementById("google-logout");
+const status = document.getElementById("auth-status");
+const callback = new URL("./", location.href).href;
+const query = new URLSearchParams(location.search);
+const fragment = new URLSearchParams(location.hash.slice(1));
+const rejected = query.has("error") || fragment.has("error");
+if (rejected) {
+  history.replaceState(null, "", callback);
+  status.textContent = "Google no pudo completar el acceso. Volvé a intentar.";
+}
+
+try {
+  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm");
+  const client = createClient(
+    "https://ewrxopsjixniosjvcgfq.supabase.co",
+    "sb_publishable_iBBxPPbtefnKDi8J49tjkA_VjSrMiSN",
+    { auth: { flowType: "pkce", detectSessionInUrl: true } }
+  );
+
+  function renderSession(session) {
+    login.hidden = Boolean(session);
+    logout.hidden = !session;
+    if (session) status.textContent = "Sesión iniciada con Google.";
+  }
+
+  client.auth.onAuthStateChange((event, session) => {
+    renderSession(session);
+    if (event === "SIGNED_OUT") status.textContent = "Sesión cerrada.";
+  });
+
+  const { data, error } = await client.auth.getSession();
+  if (query.has("code")) {
+    history.replaceState(null, "", callback);
+    if (!data.session) status.textContent = "No se pudo completar el acceso. Volvé a intentar.";
+  }
+  if (error) status.textContent = "No se pudo recuperar la sesión. Volvé a iniciar sesión.";
+  renderSession(data.session);
+
+  login.addEventListener("click", async () => {
+    login.disabled = true;
+    status.textContent = "Abriendo Google…";
+    try {
+      const { error: signInError } = await client.auth.signInWithOAuth({ provider: "google" });
+      if (signInError) throw signInError;
+    } catch {
+      status.textContent = "No se pudo abrir Google. Volvé a intentar.";
+      login.disabled = false;
+    }
+  });
+
+  logout.addEventListener("click", async () => {
+    logout.disabled = true;
+    try {
+      const { error: signOutError } = await client.auth.signOut({ scope: "local" });
+      if (signOutError) throw signOutError;
+    } catch {
+      status.textContent = "No se pudo cerrar la sesión. Volvé a intentar.";
+    } finally {
+      logout.disabled = false;
+    }
+  });
+} catch {
+  status.textContent = "El inicio de sesión no está disponible en este momento.";
+}
 </script>
 </html>
