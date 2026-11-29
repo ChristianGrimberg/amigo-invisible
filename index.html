@@ -6,12 +6,12 @@
 <title>Amigo invisible</title>
 <link rel="stylesheet" href="./styles/base.css">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
-<link rel="stylesheet" href="./styles/viewport.css">
+<link rel="stylesheet" href="./styles/viewport.css?v=1.1.0">
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
-<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list" aria-hidden="true">☷</span>Mis sorteos invisibles</a><a href="#create-panel"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear un nuevo sorteo</a><a href="#history"><span class="ui-icon icon-history" aria-hidden="true">◷</span>Histórico</a></nav>
+<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list" aria-hidden="true">☷</span>Mis sorteos invisibles</a><a href="#create-panel"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear un nuevo sorteo</a><a href="#history"><span class="ui-icon icon-history" aria-hidden="true">◷</span>Histórico</a><a href="#support">Soporte</a><a id="admin-link" href="#admin" hidden>Administración</a></nav>
 </details>
 <a class="brand" href="./"><span class="brand-hug" aria-hidden="true"><span></span><span></span></span>Amigo invisible</a>
 </div>
@@ -101,7 +101,6 @@
       <button type="button" aria-label="Día del regalo" data-slide="3"></button>
     </div>
     <button type="button" id="hero-next" aria-label="Siguiente">›</button>
-    <button type="button" id="hero-play" aria-label="Pausar carrusel">Ⅱ</button>
   </div>
 </section>
 <section id="workspace" hidden aria-labelledby="mine-title">
@@ -152,9 +151,28 @@
 <div id="personal" hidden></div>
 <div id="all" hidden><h3>Quién le regaló a quién</h3><ul id="pairs"></ul></div>
 </section>
+<section id="support" hidden aria-labelledby="support-title">
+<h2 id="support-title" tabindex="-1">Soporte</h2>
+<form id="support-form" class="nested">
+<label for="support-event">Sorteo relacionado</label><select id="support-event"><option value="">Consulta general</option></select>
+<label for="support-subject">Asunto</label><input id="support-subject" maxlength="100" required>
+<label for="support-message">Contanos qué necesitás</label><textarea id="support-message" rows="4" maxlength="2000" required></textarea>
+<button>Enviar pedido</button>
+</form>
+<h3>Mis pedidos</h3>
+<div id="support-tickets"></div>
+<div class="profile-actions"><button id="support-prev" type="button" class="secondary">Anterior</button><button id="support-next" type="button" class="secondary">Siguiente</button></div>
+</section>
+<section id="admin" hidden aria-labelledby="admin-title">
+<h2 id="admin-title" tabindex="-1">Administración</h2>
+<label for="admin-view">Consultar</label>
+<select id="admin-view"><option value="support">Pedidos de soporte</option><option value="users">Usuarios registrados</option><option value="active">Sorteos vigentes</option><option value="history">Sorteos históricos</option><option value="audit">Historial de acciones</option></select>
+<div id="admin-results"></div>
+<div class="profile-actions"><button id="admin-prev" type="button" class="secondary">Anterior</button><button id="admin-next" type="button" class="secondary">Siguiente</button></div>
+</section>
 <section id="feedback" hidden aria-label="Estado"><p id="message" role="status"></p></section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad.</footer>
-<script type="module" src="./scripts/app.js?v=usuarios"></script>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <span id="site-version">v1.1.0</span></footer>
+<script type="module" src="./scripts/app.js?v=1.1.0"></script>
 </html>
