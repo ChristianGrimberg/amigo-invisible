@@ -57,3 +57,30 @@
   .hero-controls button, .account-menu > summary { transition:background-color .16s ease; }
   .hero-controls > button:hover,.account-menu > summary:hover { background:#d1e7fb; }
 }
+
+.brand { display:inline-flex; align-items:center; gap:.45rem; }
+.brand-hug {
+  position:relative; flex:none; display:inline-flex; justify-content:center;
+  align-items:center; width:2.2rem; height:2.2rem; overflow:hidden;
+  border-radius:.7rem; background:linear-gradient(140deg,#e3f4ff,#a5d6fb);
+}
+.brand-hug > span { position:absolute; bottom:.38rem; width:.82rem; height:.92rem; border-radius:.65rem .65rem .32rem .32rem; transform:rotate(12deg); background:#25679f; left:.38rem; }
+.brand-hug > span + span { background:#5da8d6; left:auto; right:.38rem; transform:rotate(-12deg); }
+.brand-hug > span::before { content:""; position:absolute; width:.5rem; height:.5rem; border-radius:50%; background:inherit; top:-.48rem; left:.16rem; }
+.brand-hug::after { content:""; z-index:1; position:absolute; width:1.16rem; height:.43rem; border:solid #fff4d2; border-width:0 0 .18rem; border-radius:0 0 50% 50%; transform:rotate(-11deg); bottom:.56rem; }
+.account-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+.account-actions button { padding:.58rem .35rem; }
+#profile-dialog {
+  width:min(100% - 2rem,31rem); max-height:calc(100dvh - 2rem); overflow:auto;
+  border:1px solid #b4d7f4; border-radius:1.2rem; color:#152c56; background:#fff;
+  box-shadow:0 20px 65px #17396a55; padding:clamp(1rem,4vw,1.8rem);
+}
+#profile-dialog::backdrop { background:#152c5660; }
+.dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.dialog-heading h2 { margin:0; }
+#close-profile { font-size:1.25rem; line-height:1; }
+#hero-play { font-size:1rem; }
+@media (prefers-reduced-motion:no-preference) {
+  #profile-dialog[open] { animation:profile-in .18s ease-out; }
+  @keyframes profile-in { from { opacity:.6; transform:translateY(.35rem); } }
+}
