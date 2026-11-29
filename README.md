@@ -11,3 +11,7 @@ GitHub Pages publica desde `main` y la raíz del repositorio. Antes de integrar 
 Desde **Soporte**, las personas con sesión pueden enviar una consulta general o asociarla con un sorteo vigente propio. Desde **Administración**, una cuenta habilitada puede revisar pedidos, responder, consultar usuarios, sorteos y actividad, y editar los datos permitidos de un sorteo vigente.
 
 El rol de administración se asigna desde Supabase al identificador de la cuenta. El panel muestra actividad de autenticación disponible y cambios de datos auditados desde la instalación del esquema. Nunca muestra las asignaciones individuales ni datos de acceso.
+
+## Pruebas de regresión
+
+Ejecutá `node --test tests/*.test.cjs` desde la raíz. Las pruebas usan respuestas ficticias para verificar la navegación por hash, la actualización de sorteos y el aislamiento entre sesiones.

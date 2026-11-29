@@ -47,7 +47,8 @@ let adminAllowed = false;
 let supportUI;
 let activeView;
 const drawMenu = el("draw-menu");
-function showDrawView(hash = location.hash) {
+function showDrawView() {
+  const hash = location.hash;
   const routes = ["#history","#create-panel","#workspace","#support"];
   if (adminAllowed) routes.push("#admin");
   const target = routes.includes(hash) ? hash : current ? "#event" : "#workspace";
@@ -56,20 +57,38 @@ function showDrawView(hash = location.hash) {
   }
   if (signedIn && target !== activeView) supportUI?.show(target);
   activeView = signedIn ? target : null;
-  for (const link of drawMenu.querySelectorAll("nav a")) {
-    if (link.hash === target) link.setAttribute("aria-current","location");
+  for (const link of viewLinks) {
+    if (signedIn && link.hash === target) link.setAttribute("aria-current","location");
     else link.removeAttribute("aria-current");
   }
 }
-drawMenu.querySelector("nav").addEventListener("click",event => {
-  const link = event.target.closest("a");
-  if (!link) return;
-  drawMenu.open = false;
-  showDrawView(link.hash);
-  const focus = el({"#history":"history-title","#workspace":"mine-title","#support":"support-title","#admin":"admin-title"}[link.hash] || "title");
-  focus.focus({preventScroll:true});
-});
-window.addEventListener("hashchange",() => showDrawView());
+const viewLinks = [...drawMenu.querySelectorAll("nav a"), el("support-link")];
+const viewFocus = {
+  "#history":"history-title", "#workspace":"mine-title", "#support":"support-title",
+  "#admin":"admin-title", "#create-panel":"title"
+};
+let focusOnHash;
+
+function syncHashView() {
+  showDrawView();
+  if (focusOnHash === location.hash && activeView === location.hash) {
+    el(viewFocus[activeView]).focus();
+  }
+  focusOnHash = null;
+}
+
+for (const link of viewLinks) {
+  link.addEventListener("click",event => {
+    if (event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    drawMenu.open = false;
+    focusOnHash = link.hash;
+    if (location.hash === link.hash) syncHashView();
+    else location.hash = link.hash;
+  });
+}
+window.addEventListener("hashchange",syncHashView);
 const root = new URL("./", location.href);
 const params = new URLSearchParams(location.search);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -233,12 +252,15 @@ try {
     }));
   }
 
+  let eventRequest = 0;
+
   async function loadEvent() {
     const id = current;
     const user = currentUser;
     if (!signedIn || !id) return;
+    const request = ++eventRequest;
     const event = await rpc("get",{p_event:id});
-    if (signedIn && current === id && currentUser === user) render(event);
+    if (request === eventRequest && signedIn && current === id && currentUser === user) render(event);
   }
   const svgIcon = paths => {
     const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -392,10 +414,14 @@ try {
   }
 
   let listVersion = "";
+  let listRequest = 0;
+
   async function loadMine() {
+    if (!signedIn) return;
     const user = currentUser;
+    const request = ++listRequest;
     const events = await rpc("list");
-    if (!signedIn || currentUser !== user) return;
+    if (request !== listRequest || !signedIn || currentUser !== user) return;
     supportUI?.events(events,current);
     const version = JSON.stringify(events);
     if (version === listVersion) return;
@@ -608,6 +634,8 @@ try {
       el("mine").replaceChildren();
       el("past").replaceChildren();
       listVersion = "";
+      listRequest++;
+      eventRequest++;
       adminAllowed = false;
       el("admin-link").hidden = true;
       supportUI.reset();
@@ -728,12 +756,18 @@ try {
     if (signOutError) throw signOutError;
     if (key) localStorage.removeItem(key);
   }));
-  setInterval(() => {
-    if (signedIn && !document.hidden) {
-      loadMine().catch(() => {});
-      if (current) loadEvent().catch(() => {});
-    }
-  },30000);
+  function refreshVisibleDraws() {
+    if (!signedIn || document.hidden) return;
+    // La lista siempre se consulta, incluso cuando no hay un sorteo abierto.
+    // Supabase determina los estados según la fecha de Argentina.
+    loadMine().catch(() => {});
+    if (current) loadEvent().catch(() => {});
+  }
+  setInterval(refreshVisibleDraws,30000);
+  document.addEventListener("visibilitychange",refreshVisibleDraws);
+  window.addEventListener("pageshow",event => {
+    if (event.persisted) refreshVisibleDraws();
+  });
 } catch {
   hero.hidden = false;
   scheduleRotation();

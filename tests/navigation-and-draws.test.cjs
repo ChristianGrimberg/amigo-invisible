@@ -1,0 +1,150 @@
+const {test} = require("node:test");
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const {runInNewContext} = require("node:vm");
+const {join} = require("node:path");
+
+const app = readFileSync(join(__dirname,"../scripts/app.js"),"utf8");
+const html = readFileSync(join(__dirname,"../index.html"),"utf8");
+
+function between(start,end) {
+  const first = app.indexOf(start);
+  const last = app.indexOf(end,first+start.length);
+  assert.ok(first >= 0 && last > first, "Se encontró el bloque del código real");
+  return app.slice(first,last);
+}
+
+function node() {
+  return {
+    hidden: true, children: [], attributes: new Map(),
+    setAttribute(name,value) { this.attributes.set(name,value); },
+    removeAttribute(name) { this.attributes.delete(name); },
+    replaceChildren(...items) { this.children = items; },
+    matches() { return !this.hidden; },
+    focus() { this.focused = true; },
+    addEventListener(name,handler) { this[name] = handler; }
+  };
+}
+
+function fixture() {
+  const nodes = Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,node()]));
+  const links = [...html.matchAll(/<a[^>]*href="(#[^"]+)"/g)]
+    .filter(([,hash])=>["#history","#workspace","#create-panel","#admin","#support"].includes(hash))
+    .map(([,hash])=>Object.assign(hash === "#support" ? nodes["support-link"] : node(),{hash}));
+  nodes["draw-menu"].querySelectorAll = () => links.filter(link=>link.hash !== "#support");
+  const window = node();
+  const document = node();
+  document.hidden = false;
+  const views = [];
+  const calls = [];
+  const ctx = {
+    window, document, location:{hash:""}, el:id=>nodes[id],
+    signedIn:true, adminAllowed:false, current:null, shown:null, currentUser:"A",
+    activeView:null, supportUI:{show:view=>views.push(view),events(){}},
+    rpc(name) {
+      return new Promise(resolve=>calls.push({name,resolve}));
+    },
+    drawCard: event => ({id:event.id,historical:event.historical}),
+    closeReveal(){}, render(){},
+    setInterval(fn,ms){ this.interval = {fn,ms}; }
+  };
+  ctx.setInterval = (fn,ms) => {ctx.interval={fn,ms};};
+  runInNewContext([
+    between('const drawMenu =','const root ='),
+    between('  let eventRequest =','  const svgIcon ='),
+    between('  let listVersion =','  function errorText'),
+    between('  function refreshVisibleDraws()','\n} catch {\n  hero.hidden')
+  ].join("\n"),ctx);
+  const take = name => {
+    const index = calls.findIndex(call=>call.name===name);
+    assert.notEqual(index,-1,"Se llamó RPC "+name);
+    return calls.splice(index,1)[0];
+  };
+  return {ctx,nodes,links,views,calls,take,window,document};
+}
+
+test("el hash gobierna el enlace directo, la navegación y Atrás",()=>{
+  const {ctx,nodes,links,views,window} = fixture();
+  ctx.location.hash="#history";
+  window.hashchange();
+  assert.equal(nodes.history.hidden,false);
+  assert.equal(nodes.workspace.hidden,true);
+  const help=links.find(link=>link.hash==="#support");
+  help.click({button:0,preventDefault(){}});
+  assert.equal(ctx.location.hash,"#support");
+  assert.equal(nodes.history.hidden,false,"la vista cambia a través de hashchange");
+  window.hashchange();
+  assert.equal(nodes.support.hidden,false);
+  assert.equal(nodes.history.hidden,true);
+  assert.equal(nodes["support-title"].focused,true);
+  assert.equal(help.attributes.get("aria-current"),"location");
+  ctx.location.hash="#history";
+  window.hashchange();
+  assert.equal(nodes.history.hidden,false);
+  assert.equal(nodes.support.hidden,true);
+  assert.equal(help.attributes.has("aria-current"),false);
+  assert.deepEqual(views,["#history","#support","#history"]);
+});
+
+test("el hash de administración no abre vistas privadas sin permisos",()=>{
+  const {ctx,nodes,window} = fixture();
+  ctx.location.hash="#admin";
+  window.hashchange();
+  assert.equal(nodes.admin.hidden,true);
+  assert.equal(nodes.workspace.hidden,false);
+  ctx.adminAllowed=true;
+  window.hashchange();
+  assert.equal(nodes.admin.hidden,false);
+  ctx.signedIn=false;
+  window.hashchange();
+  assert.equal(nodes.admin.hidden,true);
+  assert.equal(nodes.workspace.hidden,true);
+});
+
+const flush = () => new Promise(resolve=>setImmediate(resolve));
+test("la consulta periódica reclasifica ambos listados sin un sorteo abierto",async ()=>{
+  const {ctx,nodes,take} = fixture();
+  assert.equal(ctx.interval.ms,30000);
+  ctx.interval.fn();
+  take("list").resolve([{id:"entrega",historical:false},{id:"pendiente",historical:false}]);
+  await flush();
+  assert.deepEqual(Array.from(nodes.mine.children,card=>card.id),["entrega","pendiente"]);
+  ctx.interval.fn();
+  take("list").resolve([{id:"entrega",historical:true},{id:"pendiente",historical:false}]);
+  await flush();
+  assert.deepEqual(Array.from(nodes.past.children,card=>card.id),["entrega"]);
+  assert.deepEqual(Array.from(nodes.mine.children,card=>card.id),["pendiente"]);
+  assert.equal(nodes["history-empty"].hidden,true);
+});
+
+test("volver a la pestaña reconsulta la lista y el detalle",async ()=>{
+  const {ctx,document,take,calls,nodes} = fixture();
+  ctx.current="entrega";
+  document.hidden=true;
+  ctx.interval.fn();
+  assert.equal(calls.length,0);
+  document.hidden=false;
+  document.visibilitychange();
+  take("get").resolve({});
+  take("list").resolve([{id:"entrega",historical:true}]);
+  await flush();
+  assert.equal(nodes.past.children[0].id,"entrega");
+});
+
+test("una respuesta vieja no revierte el histórico ni pinta datos tras cerrar sesión",async ()=>{
+  const {ctx,take,nodes} = fixture();
+  ctx.interval.fn();
+  const old=take("list");
+  ctx.interval.fn();
+  take("list").resolve([{id:"entrega",historical:true}]);
+  await flush();
+  old.resolve([{id:"entrega",historical:false}]);
+  await flush();
+  assert.equal(nodes.past.children[0].id,"entrega");
+  ctx.interval.fn();
+  ctx.signedIn=false;
+  ctx.currentUser=null;
+  take("list").resolve([{id:"dato-tardio",historical:true}]);
+  await flush();
+  assert.equal(nodes.past.children[0].id,"entrega");
+});
