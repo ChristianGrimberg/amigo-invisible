@@ -149,9 +149,6 @@ summary { cursor: pointer; font-weight: 700; }
 .site-header { display:flex; align-items:center; gap:1rem; border-bottom:1px solid #cfe5f8; }
 .brand { color:#152c56; text-decoration:none; font-size:1.1rem; font-weight:800; }
 .site-footer { border-top:1px solid #cfe5f8; color:#405778; font-size:.9rem; }
-.layout { display:grid; grid-template-columns:minmax(16rem, 1fr) minmax(0, 2.35fr); gap:1rem; align-items:start; }
-.layout > *, .layout section { min-width:0; }
-.sidebar { position:sticky; top:1rem; }
 .avatar { width:4.25rem; height:4.25rem; object-fit:cover; border-radius:50%; background:#cfe5f8; }
 #avatar-initial { display:grid; place-items:center; color:#153f71; font-weight:800; font-size:1.65rem; }
 #avatar-initial[hidden] { display:none; }
@@ -161,27 +158,30 @@ summary { cursor: pointer; font-weight: 700; }
 .secondary:hover { background:#d1e7fb; }
 .danger { background:#a42935; }
 .danger:hover { background:#7c1d27; }
-@media (max-width: 46rem) { .layout { grid-template-columns:1fr; } .sidebar { position:static; } }
+
+.site-header { justify-content:space-between; position:relative; z-index:2; }
+.account-menu { position:relative; flex:none; }
+.account-menu > summary {
+  display:flex; align-items:center; gap:.65rem; list-style:none;
+  padding:.55rem .8rem; border:1px solid #a6cae9; border-radius:.65rem;
+  background:#e7f3ff; color:#153f71;
+}
+.account-menu > summary::-webkit-details-marker { display:none; }
+.account-chevron {
+  width:.45rem; height:.45rem; border-right:2px solid; border-bottom:2px solid;
+  transform:translateY(-.12rem) rotate(45deg);
+}
+.account-menu[open] .account-chevron { transform:translateY(.12rem) rotate(225deg); }
+#account {
+  position:absolute; top:calc(100% + .55rem); right:0;
+  width:min(23rem,calc(100vw - 2rem)); max-height:calc(100dvh - 6rem);
+  overflow-y:auto; margin:0; overscroll-behavior:contain;
+}
+#profile-message { color:#153f71; margin-bottom:0; }
 </style>
-<header class="site-header"><a class="brand" href="./">Amigo invisible</a></header>
-<main>
-<section class="hero" aria-labelledby="hero-title">
-  <div>
-    <h1 id="hero-title">Amigo invisible</h1>
-    <p>Un regalo sorpresa para celebrar la amistad.</p>
-  </div>
-  <div class="scene" aria-hidden="true">
-    <span class="sun"></span>
-    <span class="spark spark-left"></span>
-    <span class="spark spark-right"></span>
-    <span class="ground"></span>
-    <span class="gift gift-sky"><span class="bow"></span></span>
-    <span class="gift gift-white"><span class="bow"></span></span>
-    <span class="heart">♥</span>
-  </div>
-</section>
-<div class="layout">
-<aside class="sidebar" aria-label="Cuenta">
+<header class="site-header"><a class="brand" href="./">Amigo invisible</a>
+<details id="account-menu" class="account-menu">
+<summary><span>Mi cuenta</span><span class="account-chevron" aria-hidden="true"></span></summary>
 <section id="account" aria-labelledby="account-title">
 <h2 id="account-title">Mi cuenta</h2>
 <button type="button" id="google-login" hidden>Continuar con Google</button>
@@ -213,9 +213,26 @@ summary { cursor: pointer; font-weight: 700; }
 <div class="profile-actions"><button type="button" id="delete-account" class="danger" disabled>Eliminar mi cuenta</button></div>
 </details>
 </div>
+<p id="profile-message" role="status" hidden></p>
 </section>
-</aside>
-<div>
+</details>
+</header>
+<main>
+<section class="hero" aria-labelledby="hero-title">
+  <div>
+    <h1 id="hero-title">Amigo invisible</h1>
+    <p>Un regalo sorpresa para celebrar la amistad.</p>
+  </div>
+  <div class="scene" aria-hidden="true">
+    <span class="sun"></span>
+    <span class="spark spark-left"></span>
+    <span class="spark spark-right"></span>
+    <span class="ground"></span>
+    <span class="gift gift-sky"><span class="bow"></span></span>
+    <span class="gift gift-white"><span class="bow"></span></span>
+    <span class="heart">♥</span>
+  </div>
+</section>
 <section id="workspace" hidden aria-labelledby="mine-title">
 <h2 id="mine-title">Mis sorteos</h2>
 <ul id="mine"></ul>
@@ -259,8 +276,6 @@ summary { cursor: pointer; font-weight: 700; }
 <div id="all" hidden><h3>Quién le regaló a quién</h3><ul id="pairs"></ul></div>
 </section>
 <section id="feedback" hidden aria-label="Estado"><p id="message" role="status"></p></section>
-</div>
-</div>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
 <footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad.</footer>
@@ -286,6 +301,21 @@ const until = (date,today) => {
   if (days === 0) return displayDate(date) + " · Hoy";
   return displayDate(date) + (days === 1 ? " · Falta 1 día" : " · Faltan " + days + " días");
 };
+
+function profileFeedback(message) {
+  el("profile-message").textContent = message;
+  el("profile-message").hidden = !message;
+}
+const accountMenu = el("account-menu");
+document.addEventListener("click", event => {
+  if (accountMenu.open && !accountMenu.contains(event.target)) accountMenu.open = false;
+});
+accountMenu.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || !accountMenu.open) return;
+  event.preventDefault();
+  accountMenu.open = false;
+  accountMenu.querySelector("summary").focus();
+});
 
 function feedback(message) {
   el("message").textContent = message;
@@ -386,8 +416,9 @@ try {
   async function action(button, work) {
     if (button.disabled) return;
     button.disabled = true;
-    feedback("");
-    try { await work(); } catch (error) { feedback(errorText(error)); }
+    const report = accountMenu.contains(button) ? profileFeedback : feedback;
+    report("");
+    try { await work(); } catch (error) { report(errorText(error)); }
     finally { button.disabled = false; }
   }
 
@@ -502,7 +533,7 @@ try {
     profile = {display_name:displayName,avatar};
     el("avatar-file").value = "";
     renderProfile(user,profile);
-    feedback("Perfil guardado.");
+    profileFeedback("Perfil guardado.");
   }
 
   function checkIdle() {
@@ -564,6 +595,7 @@ try {
     if (nextUser !== currentUser) {
       clearTimeout(inactivityTimer);
       profile = null;
+      profileFeedback("");
       el("profile-form").reset();
       el("profile-details").open = false;
       el("account-delete").open = false;
