@@ -5,13 +5,13 @@
 <meta name="referrer" content="no-referrer">
 <title>Amigo invisible</title>
 <link rel="stylesheet" href="./styles/base.css">
-<link rel="stylesheet" href="./styles/navigation.css">
+<link rel="stylesheet" href="./styles/navigation.css?v=perfil-carrusel">
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
 <nav aria-label="Sorteos"><a href="#workspace">Mis sorteos</a><a href="#create-panel">Crear un nuevo sorteo</a><a href="#history">Histórico</a></nav>
 </details>
-<a class="brand" href="./">Amigo invisible</a>
+<a class="brand" href="./"><span class="brand-hug" aria-hidden="true"><span></span><span></span></span>Amigo invisible</a>
 </div>
 <button type="button" id="google-login" hidden>Iniciar sesión</button>
 <details id="account-menu" class="account-menu" hidden>
@@ -24,11 +24,22 @@
 <img id="avatar-picture" class="avatar" alt="Avatar de tu cuenta" hidden>
 <div id="avatar-initial" class="avatar" aria-hidden="true"></div>
 <p><strong id="profile-name"></strong><br><span id="profile-email" class="profile-email"></span></p>
-<details id="profile-details">
-<summary>Editar perfil</summary>
+
+<div class="profile-actions account-actions"><button type="button" id="open-profile" class="secondary">Editar perfil</button><button type="button" id="google-logout" class="secondary" hidden>Cerrar sesión</button></div>
+
+</div>
+<p id="account-message" role="status" hidden></p>
+</section>
+</details>
+</header>
+<dialog id="profile-dialog" aria-labelledby="profile-title">
+<div class="dialog-heading"><h2 id="profile-title">Editar perfil</h2><button type="button" id="close-profile" class="secondary" aria-label="Cerrar edición de perfil">×</button></div>
 <form id="profile-form" class="nested">
-<label for="profile-display">Nombre para mostrar</label>
-<input id="profile-display" maxlength="100" required autocomplete="name">
+<label for="profile-display">Nombre y apellido</label>
+<input id="profile-display" maxlength="100" required autocomplete="name" autofocus>
+<label for="profile-contact">Correo de contacto</label>
+<input type="email" id="profile-contact" maxlength="254" autocomplete="email" aria-describedby="profile-contact-note">
+<small id="profile-contact-note">El inicio de sesión y las inscripciones siguen asociados a tu cuenta de Google.</small>
 <label for="avatar-file">Cambiar avatar</label>
 <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp">
 <small>JPG, PNG o WebP de hasta 5 MB.</small>
@@ -37,8 +48,6 @@
 <button type="button" id="avatar-remove" class="secondary">Quitar avatar</button>
 </div>
 </form>
-</details>
-<div class="profile-actions"><button type="button" id="google-logout" class="secondary" hidden>Cerrar sesión</button></div>
 <details id="account-delete">
 <summary>Eliminar cuenta</summary>
 <p>Se eliminarán tu perfil y los sorteos que organizaste. Se quitarán tus inscripciones pendientes y se anonimizará tu participación en sorteos ya hechos.</p>
@@ -46,14 +55,11 @@
 <input id="delete-confirm" autocomplete="off">
 <div class="profile-actions"><button type="button" id="delete-account" class="danger" disabled>Eliminar mi cuenta</button></div>
 </details>
-</div>
 <p id="profile-message" role="status" hidden></p>
-</section>
-</details>
-</header>
+</dialog>
 <p id="auth-status" class="auth-note" role="status">Verificando la sesión…</p>
 <main>
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero" hidden aria-labelledby="hero-title">
   <div id="hero-copy">
     <h1 id="hero-title">Amigo invisible</h1>
     <p id="hero-description">Un regalo sorpresa para celebrar la amistad.</p>
@@ -77,6 +83,7 @@
       <button type="button" aria-label="Día del regalo" data-slide="3"></button>
     </div>
     <button type="button" id="hero-next" aria-label="Siguiente">›</button>
+    <button type="button" id="hero-play" aria-label="Pausar carrusel">Ⅱ</button>
   </div>
 </section>
 <section id="workspace" hidden aria-labelledby="mine-title">
@@ -131,5 +138,5 @@
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
 <footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad.</footer>
-<script type="module" src="./scripts/app.js"></script>
+<script type="module" src="./scripts/app.js?v=perfil-carrusel"></script>
 </html>
