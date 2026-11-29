@@ -14,7 +14,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 main { width: min(100% - 2rem, 70rem); margin: clamp(1rem, 5vw, 4rem) auto; }
-header {
+.hero {
+  width:100%;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -30,7 +31,7 @@ header {
   box-shadow: 0 24px 50px #194a801a;
 }
 h1 { margin: 0; font-size: clamp(2.65rem, 7vw, 6rem); line-height: .98; letter-spacing: -.07em; }
-header p { max-width: 29ch; margin: 1.1rem 0 0; font-size: clamp(1rem, 2vw, 1.2rem); }
+.hero p { max-width: 29ch; margin: 1.1rem 0 0; font-size: clamp(1rem, 2vw, 1.2rem); }
 .scene { position: relative; aspect-ratio: 5/4; container-type: inline-size; }
 .sun {
   position: absolute;
@@ -103,7 +104,7 @@ header p { max-width: 29ch; margin: 1.1rem 0 0; font-size: clamp(1rem, 2vw, 1.2r
 .spark-left { left: 8%; top: 23%; width: 3%; aspect-ratio: 1; }
 .spark-right { right: 8%; bottom: 27%; width: 2%; aspect-ratio: 1; }
 h2 { margin-top: 0; font-size: clamp(1.3rem, 3vw, 1.65rem); letter-spacing: -.035em; }
-form, section {
+form, section:not(.hero) {
   width: min(100%, 48rem);
   margin: 1rem auto;
   padding: clamp(1rem, 5vw, 2rem);
@@ -128,7 +129,7 @@ form button { margin-top: 1rem; }
 #error { color: #9d301d; font-weight: 700; }
 #recipient { font-size: 1.5rem; font-weight: 700; overflow-wrap: anywhere; }
 @media (max-width: 43rem) {
-  header { grid-template-columns: 1fr; gap: 0; min-height: auto; border-radius: 1.25rem; }
+  .hero { grid-template-columns: 1fr; gap: 0; min-height: auto; border-radius: 1.25rem; }
   .scene { width: min(100%, 22rem); justify-self: center; }
 }
 
@@ -143,11 +144,30 @@ summary { cursor: pointer; font-weight: 700; }
 #share button, #run { margin-top: .75rem; }
 #personal { font-size: 1.25rem; font-weight: 700; }
 #feedback p { margin: 0; }
+
+.site-header,.site-footer { width:min(100% - 2rem,70rem); margin-inline:auto; padding:1rem 0; }
+.site-header { display:flex; align-items:center; gap:1rem; border-bottom:1px solid #cfe5f8; }
+.brand { color:#152c56; text-decoration:none; font-size:1.1rem; font-weight:800; }
+.site-footer { border-top:1px solid #cfe5f8; color:#405778; font-size:.9rem; }
+.layout { display:grid; grid-template-columns:minmax(16rem, 1fr) minmax(0, 2.35fr); gap:1rem; align-items:start; }
+.layout > *, .layout section { min-width:0; }
+.sidebar { position:sticky; top:1rem; }
+.avatar { width:4.25rem; height:4.25rem; object-fit:cover; border-radius:50%; background:#cfe5f8; }
+#avatar-initial { display:grid; place-items:center; color:#153f71; font-weight:800; font-size:1.65rem; }
+#avatar-initial[hidden] { display:none; }
+.profile-email { overflow-wrap:anywhere; }
+.profile-actions { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:1rem; }
+.secondary { background:#e7f3ff; color:#153f71; }
+.secondary:hover { background:#d1e7fb; }
+.danger { background:#a42935; }
+.danger:hover { background:#7c1d27; }
+@media (max-width: 46rem) { .layout { grid-template-columns:1fr; } .sidebar { position:static; } }
 </style>
+<header class="site-header"><a class="brand" href="./">Amigo invisible</a></header>
 <main>
-<header>
+<section class="hero" aria-labelledby="hero-title">
   <div>
-    <h1>Amigo invisible</h1>
+    <h1 id="hero-title">Amigo invisible</h1>
     <p>Un regalo sorpresa para celebrar la amistad.</p>
   </div>
   <div class="scene" aria-hidden="true">
@@ -159,14 +179,43 @@ summary { cursor: pointer; font-weight: 700; }
     <span class="gift gift-white"><span class="bow"></span></span>
     <span class="heart">♥</span>
   </div>
-</header>
+</section>
+<div class="layout">
+<aside class="sidebar" aria-label="Cuenta">
 <section id="account" aria-labelledby="account-title">
 <h2 id="account-title">Mi cuenta</h2>
 <button type="button" id="google-login" hidden>Continuar con Google</button>
-<button type="button" id="google-logout" hidden>Cerrar sesión</button>
 <p id="auth-status" role="status">Verificando la sesión…</p>
+<div id="profile" hidden>
+<img id="avatar-picture" class="avatar" alt="Avatar de tu cuenta" hidden>
+<div id="avatar-initial" class="avatar" aria-hidden="true"></div>
+<p><strong id="profile-name"></strong><br><span id="profile-email" class="profile-email"></span></p>
+<details id="profile-details">
+<summary>Editar perfil</summary>
+<form id="profile-form" class="nested">
+<label for="profile-display">Nombre para mostrar</label>
+<input id="profile-display" maxlength="100" required autocomplete="name">
+<label for="avatar-file">Cambiar avatar</label>
+<input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp">
+<small>JPG, PNG o WebP de hasta 5 MB.</small>
+<div class="profile-actions">
+<button>Guardar perfil</button>
+<button type="button" id="avatar-remove" class="secondary">Quitar avatar</button>
+</div>
+</form>
+</details>
+<div class="profile-actions"><button type="button" id="google-logout" class="secondary" hidden>Cerrar sesión</button></div>
+<details id="account-delete">
+<summary>Eliminar cuenta</summary>
+<p>Se eliminarán tu perfil y los sorteos que organizaste. Se quitarán tus inscripciones pendientes y se anonimizará tu participación en sorteos ya hechos.</p>
+<label for="delete-confirm">Escribí ELIMINAR para confirmar</label>
+<input id="delete-confirm" autocomplete="off">
+<div class="profile-actions"><button type="button" id="delete-account" class="danger" disabled>Eliminar mi cuenta</button></div>
+</details>
+</div>
 </section>
-
+</aside>
+<div>
 <section id="workspace" hidden aria-labelledby="mine-title">
 <h2 id="mine-title">Mis sorteos</h2>
 <ul id="mine"></ul>
@@ -210,8 +259,11 @@ summary { cursor: pointer; font-weight: 700; }
 <div id="all" hidden><h3>Quién le regaló a quién</h3><ul id="pairs"></ul></div>
 </section>
 <section id="feedback" hidden aria-label="Estado"><p id="message" role="status"></p></section>
+</div>
+</div>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad.</footer>
 <script type="module">
 
 const el = id => document.getElementById(id);
@@ -388,6 +440,116 @@ try {
     history.replaceState(null,"",current ? eventLink(current) : root.href);
     sessionStorage.removeItem(pendingKey);
   }
+
+  let profile = null;
+  let inactivityTimer;
+  let activityKey;
+  let lastWrite = 0;
+  const idleMs = 30 * 60 * 1000;
+
+  function renderProfile(user, saved) {
+    const googleName = user.user_metadata?.full_name || user.user_metadata?.name;
+    const display = saved?.display_name || googleName || user.email || "Mi cuenta";
+    el("profile-name").textContent = display;
+    el("profile-email").textContent = user.email || "";
+    el("profile-display").value = display.slice(0,100);
+    const picture = el("avatar-picture");
+    picture.hidden = !saved?.avatar;
+    if (saved?.avatar) picture.src = saved.avatar;
+    else picture.removeAttribute("src");
+    el("avatar-initial").hidden = Boolean(saved?.avatar);
+    el("avatar-initial").textContent = Array.from(display.trim())[0]?.toLocaleUpperCase("es-AR") || "?";
+  }
+
+  async function loadProfile(user) {
+    const {data,error} = await client.from("amigo_profiles").select("display_name,avatar")
+      .eq("user_id",user.id).maybeSingle();
+    if (currentUser !== user.id) return;
+    if (error) throw error;
+    profile = data;
+    renderProfile(user,profile);
+  }
+
+  async function avatarData(file) {
+    if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 5*1024*1024) {
+      throw new Error("Elegí una imagen JPG, PNG o WebP de hasta 5 MB.");
+    }
+    const image = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 144;
+      const edge = Math.min(image.width,image.height);
+      canvas.getContext("2d").drawImage(image,(image.width-edge)/2,(image.height-edge)/2,edge,edge,0,0,144,144);
+      const data = canvas.toDataURL("image/webp",.75);
+      if (!data.startsWith("data:image/webp;base64,") || data.length > 45000) {
+        throw new Error("No pudimos preparar el avatar. Probá con otra imagen.");
+      }
+      return data;
+    } finally { image.close(); }
+  }
+
+  async function saveProfile(removeAvatar) {
+    const {data:{user},error} = await client.auth.getUser();
+    if (error || !user || user.id !== currentUser) throw new Error("Volvé a iniciar sesión.");
+    const displayName = el("profile-display").value.trim();
+    if (!displayName) throw new Error("Ingresá un nombre para mostrar.");
+    const file = el("avatar-file").files[0];
+    const avatar = removeAvatar ? null : file ? await avatarData(file) : profile?.avatar ?? null;
+    const {error: writeError} = await client.from("amigo_profiles")
+      .upsert({user_id:user.id,display_name:displayName,avatar});
+    if (writeError) throw writeError;
+    if (currentUser !== user.id) return;
+    profile = {display_name:displayName,avatar};
+    el("avatar-file").value = "";
+    renderProfile(user,profile);
+    feedback("Perfil guardado.");
+  }
+
+  function checkIdle() {
+    clearTimeout(inactivityTimer);
+    if (!signedIn || !activityKey) return false;
+    const remaining = idleMs - (Date.now() - Number(localStorage.getItem(activityKey)));
+    if (remaining <= 0) {
+      localStorage.removeItem(activityKey);
+      refreshSession(null);
+      status.textContent = "Sesión cerrada por inactividad.";
+      client.auth.signOut({scope:"local"}).catch(() => {});
+      return false;
+    }
+    inactivityTimer = setTimeout(checkIdle,remaining + 20);
+    return true;
+  }
+  function noteActivity(event) {
+    if (!event.isTrusted || document.hidden || !checkIdle()) return;
+    const now = Date.now();
+    if (now - lastWrite < 1000) return;
+    lastWrite = now;
+    localStorage.setItem(activityKey,String(now));
+    checkIdle();
+  }
+  for (const event of ["pointerdown","keydown","input","scroll"]) {
+    window.addEventListener(event,noteActivity,{passive:true,capture:true});
+  }
+  window.addEventListener("storage",event => { if (event.key === activityKey) checkIdle(); });
+  document.addEventListener("visibilitychange",() => { if (!document.hidden) checkIdle(); });
+
+  el("profile-form").addEventListener("submit",event => {
+    event.preventDefault();
+    action(event.submitter,() => saveProfile(false));
+  });
+  el("avatar-remove").addEventListener("click",() => action(el("avatar-remove"),() => saveProfile(true)));
+  el("delete-confirm").addEventListener("input",() => {
+    el("delete-account").disabled = el("delete-confirm").value.trim() !== "ELIMINAR";
+  });
+  el("delete-account").addEventListener("click",() => action(el("delete-account"),async () => {
+    if (el("delete-confirm").value.trim() !== "ELIMINAR") return;
+    await rpc("delete_account");
+    if (activityKey) localStorage.removeItem(activityKey);
+    refreshSession(null);
+    await client.auth.signOut({scope:"local"});
+    location.replace(root.href);
+  }));
+
   function refreshSession(session) {
     const nextUser = session?.user?.id ?? null;
     if (nextUser !== currentUser || !nextUser) {
@@ -399,9 +561,32 @@ try {
       shown = null;
       feedback("");
     }
+    if (nextUser !== currentUser) {
+      clearTimeout(inactivityTimer);
+      profile = null;
+      el("profile-form").reset();
+      el("profile-details").open = false;
+      el("account-delete").open = false;
+      el("delete-confirm").value = "";
+      el("delete-account").disabled = true;
+      el("profile-email").textContent = "";
+      el("profile-name").textContent = "";
+      el("avatar-picture").removeAttribute("src");
+      activityKey = nextUser ? "amigo-idle-" + nextUser : null;
+      lastWrite = 0;
+      if (activityKey && (params.has("code") || localStorage.getItem(activityKey) === null)) {
+        localStorage.setItem(activityKey,String(Date.now()));
+      }
+    }
     currentUser = nextUser;
     signedIn = Boolean(session);
     el("workspace").hidden = !signedIn;
+    el("profile").hidden = !signedIn;
+    if (signedIn && !checkIdle()) return;
+    if (session) {
+      renderProfile(session.user,null);
+      setTimeout(() => loadProfile(session.user).catch(problem => feedback(errorText(problem))),0);
+    }
     el("google-login").hidden = signedIn;
     el("google-logout").hidden = !signedIn;
     status.textContent = signedIn ? "Sesión iniciada con Google." :
@@ -426,8 +611,10 @@ try {
     if (signInError) throw signInError;
   }));
   el("google-logout").addEventListener("click",() => action(el("google-logout"),async () => {
+    const key = activityKey;
     const {error: signOutError} = await client.auth.signOut({scope:"local"});
     if (signOutError) throw signOutError;
+    if (key) localStorage.removeItem(key);
   }));
   setInterval(() => {
     if (signedIn && current && !document.hidden) loadEvent().catch(() => {});
