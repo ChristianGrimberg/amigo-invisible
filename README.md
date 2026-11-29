@@ -1,13 +1,13 @@
 # Amigo invisible
 
-Aplicación estática en español para organizar un intercambio de regalos. Ingresá de 2 a 50 participantes, agregá exclusiones si hace falta y compartí por privado el enlace individual de cada persona.
+Aplicación en español para organizar intercambios de regalos. El sitio se publica en GitHub Pages y usa Supabase para las cuentas, los sorteos, las asignaciones y los pedidos de soporte.
 
-El sorteo se ejecuta en el navegador. Los nombres y las asignaciones no se guardan en el repositorio ni se envían a un servidor. Cada enlace contiene una asignación en el fragmento de la URL. Cualquiera que tenga el enlace puede ver esa asignación, incluso quien lo generó. Guardá los enlaces antes de cerrar o recargar la página.
+## Publicación y versión
 
-## Probar localmente
+GitHub Pages publica desde `main` y la raíz del repositorio. Antes de integrar un cambio, actualizá la versión semántica del pie de `index.html` y usá ese mismo valor en el parámetro de versión de los recursos modificados. Subí el parche para correcciones, la versión menor para funciones compatibles y la mayor para cambios incompatibles.
 
-Ejecutá `python3 -m http.server 8000` en la raíz del repo y abrí http://localhost:8000/. Para compartir enlaces con otras personas, generá el sorteo desde la URL publicada.
+## Soporte y administración
 
-## GitHub Pages
+Desde **Soporte**, las personas con sesión pueden enviar una consulta general o asociarla con un sorteo vigente propio. Desde **Administración**, una cuenta habilitada puede revisar pedidos, responder, consultar usuarios, sorteos y actividad, y editar los datos permitidos de un sorteo vigente.
 
-En el repositorio público, abrí **Settings → Pages**. En **Source**, elegí **Deploy from a branch** y publicá desde **main** y **/ (root)**.
+El rol de administración se asigna desde Supabase al identificador de la cuenta. El panel muestra actividad de autenticación disponible y cambios de datos auditados desde la instalación del esquema. Nunca muestra las asignaciones individuales ni datos de acceso.

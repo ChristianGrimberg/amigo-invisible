@@ -1,3 +1,4 @@
+import { setupSupport } from "./support.js";
 const el = id => document.getElementById(id);
 const slides = [
   ["Amigo invisible", "Un regalo sorpresa para celebrar la amistad.", "gifts", ""],
@@ -32,36 +33,29 @@ slideButtons.forEach(button => button.addEventListener("click",() => showSlide(N
 const hero = el("hero-title").closest(".hero");
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 let rotation;
-let rotationPaused = motionPreference.matches;
 function scheduleRotation() {
   clearInterval(rotation);
-  const control = el("hero-play");
-  control.textContent = rotationPaused ? "▶" : "Ⅱ";
-  control.setAttribute("aria-label",rotationPaused ? "Reproducir carrusel" : "Pausar carrusel");
-  if (!hero.hidden && !document.hidden && !rotationPaused) {
+  if (!hero.hidden && !document.hidden && !motionPreference.matches && !hero.contains(document.activeElement)) {
     rotation = setInterval(() => showSlide(slideIndex + 1),5000);
   }
 }
-el("hero-play").addEventListener("click",() => {
-  rotationPaused = !rotationPaused;
-  scheduleRotation();
-});
-hero.addEventListener("focusin",event => {
-  if (event.target === el("hero-play")) return;
-  rotationPaused = true;
-  scheduleRotation();
-});
+hero.addEventListener("focusin",scheduleRotation);
+hero.addEventListener("focusout",() => queueMicrotask(scheduleRotation));
 document.addEventListener("visibilitychange",scheduleRotation);
-motionPreference.addEventListener("change",event => {
-  rotationPaused = event.matches;
-  scheduleRotation();
-});
+motionPreference.addEventListener("change",scheduleRotation);
+let adminAllowed = false;
+let supportUI;
+let activeView;
 const drawMenu = el("draw-menu");
 function showDrawView(hash = location.hash) {
-  const target = ["#history","#create-panel","#workspace"].includes(hash) ? hash : current ? "#event" : "#workspace";
-  for (const id of ["workspace","history","create-panel","event"]) {
+  const routes = ["#history","#create-panel","#workspace","#support"];
+  if (adminAllowed) routes.push("#admin");
+  const target = routes.includes(hash) ? hash : current ? "#event" : "#workspace";
+  for (const id of ["workspace","history","create-panel","event","support","admin"]) {
     el(id).hidden = !signedIn || target !== "#" + id || (id === "event" && !shown);
   }
+  if (signedIn && target !== activeView) supportUI?.show(target);
+  activeView = signedIn ? target : null;
   for (const link of drawMenu.querySelectorAll("nav a")) {
     if (link.hash === target) link.setAttribute("aria-current","location");
     else link.removeAttribute("aria-current");
@@ -72,8 +66,7 @@ drawMenu.querySelector("nav").addEventListener("click",event => {
   if (!link) return;
   drawMenu.open = false;
   showDrawView(link.hash);
-  const focus = link.hash === "#history" ? el("history-title") :
-    link.hash === "#workspace" ? el("mine-title") : el("title");
+  const focus = el({"#history":"history-title","#workspace":"mine-title","#support":"support-title","#admin":"admin-title"}[link.hash] || "title");
   focus.focus({preventScroll:true});
 });
 window.addEventListener("hashchange",() => showDrawView());
@@ -403,6 +396,7 @@ try {
     const user = currentUser;
     const events = await rpc("list");
     if (!signedIn || currentUser !== user) return;
+    supportUI?.events(events,current);
     const version = JSON.stringify(events);
     if (version === listVersion) return;
     listVersion = version;
@@ -602,6 +596,8 @@ try {
     location.replace(root.href);
   }));
 
+  supportUI = setupSupport({rpc,action,feedback,errorText,eventLink,displayDate});
+
   function refreshSession(session) {
     const nextUser = session?.user?.id ?? null;
     if (nextUser !== currentUser || !nextUser) {
@@ -612,6 +608,9 @@ try {
       el("mine").replaceChildren();
       el("past").replaceChildren();
       listVersion = "";
+      adminAllowed = false;
+      el("admin-link").hidden = true;
+      supportUI.reset();
       drawMenu.open = false;
       accountMenu.open = false;
       el("join").reset();
@@ -659,6 +658,13 @@ try {
     if (status.textContent && !loginDialog.open) feedback(status.textContent);
     if (signedIn) setTimeout(() => {
       if (!signedIn) return;
+      const user = currentUser;
+      rpc("is_admin").then(allowed => {
+        if (currentUser !== user) return;
+        adminAllowed = allowed === true;
+        el("admin-link").hidden = !adminAllowed;
+        showDrawView();
+      }).catch(() => {});
       Promise.all([loadMine(),loadEvent()]).catch(problem => feedback(errorText(problem)));
     },0);
   }
