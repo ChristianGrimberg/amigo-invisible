@@ -131,6 +131,18 @@ form button { margin-top: 1rem; }
   header { grid-template-columns: 1fr; gap: 0; min-height: auto; border-radius: 1.25rem; }
   .scene { width: min(100%, 22rem); justify-self: center; }
 }
+
+select { font: inherit; color: inherit; background: #f7fbff; border: 1px solid #7898ba; border-radius: .65rem; padding: .7rem .85rem; width: 100%; }
+a { color: #16508c; }
+summary { cursor: pointer; font-weight: 700; }
+.nested { width: 100%; padding: 0; border: 0; box-shadow: none; }
+.dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }
+.dates > div { background: #edf7ff; padding: .75rem; border-radius: .65rem; }
+.dates dt { font-weight: 700; }
+.dates dd { margin: .2rem 0 0; }
+#share button, #run { margin-top: .75rem; }
+#personal { font-size: 1.25rem; font-weight: 700; }
+#feedback p { margin: 0; }
 </style>
 <main>
 <header>
@@ -154,271 +166,272 @@ form button { margin-top: 1rem; }
 <button type="button" id="google-logout" hidden>Cerrar sesión</button>
 <p id="auth-status" role="status">Verificando la sesión…</p>
 </section>
-<form id="draw" hidden>
-<label for="names">Participantes</label>
-<small id="names-help">Escribí un nombre distinto por línea. De 2 a 50 personas.</small>
-<textarea id="names" rows="5" required aria-describedby="names-help" maxlength="5100" placeholder="Lucía&#10;Martín&#10;Sofía"></textarea>
-<label for="rules">Exclusiones opcionales</label>
-<small id="rules-help">Una por línea. Por ejemplo, «Lucía → Martín» evita que Lucía le regale a Martín. Para excluir ambos sentidos, agregá otra línea.</small>
-<textarea id="rules" rows="3" maxlength="30000" aria-describedby="rules-help" placeholder="Lucía → Martín"></textarea>
-<button>Sortear</button>
-<p id="error" role="alert" hidden></p>
+
+<section id="workspace" hidden aria-labelledby="mine-title">
+<h2 id="mine-title">Mis sorteos</h2>
+<ul id="mine"></ul>
+<details id="create-panel">
+<summary>Crear un sorteo</summary>
+<form id="create" class="nested">
+<label for="title">Nombre del sorteo</label><input id="title" maxlength="100" required>
+<label for="gift">Fecha de entrega del regalo</label><input id="gift" type="date" required>
+<label for="mode">Modalidad de inscripción</label>
+<select id="mode"><option value="open">Sin límite de personas</option><option value="fixed">Cupo fijo</option></select>
+<div id="cap-field" hidden><label for="cap">Cantidad de personas</label><input id="cap" type="number" min="2" max="50" value="10"></div>
+<label for="before">Días antes de la entrega en que cierra la inscripción</label>
+<input id="before" type="number" min="1" max="3650" value="7" required>
+<p id="date-preview" role="status"></p>
+<button>Crear sorteo</button>
 </form>
-<section id="links" hidden aria-labelledby="links-title">
-<h2 id="links-title" tabindex="-1">Enlaces individuales</h2>
-<p>Mandá cada enlace por privado. Cualquiera que lo tenga puede abrir esa asignación. Guardá los enlaces antes de cerrar la página.</p>
-<div id="rows"></div>
-<p id="copy-status" role="status"></p>
+</details>
 </section>
-<section id="reveal" hidden>
-<h2 id="greeting"></h2>
-<button id="open">Ver a quién le regalo</button>
-<p id="recipient" tabindex="-1" hidden></p>
+<section id="event" hidden aria-labelledby="event-title">
+<h2 id="event-title"></h2>
+<dl class="dates">
+<div><dt>Cierre de inscripción</dt><dd id="close-status"></dd></div>
+<div><dt>Sorteo</dt><dd id="draw-status"></dd></div>
+<div><dt>Entrega del regalo</dt><dd id="gift-status"></dd></div>
+</dl>
+<p id="enrollment"></p>
+<div id="share" hidden>
+<label for="invite">Enlace de invitación</label>
+<input id="invite" readonly>
+<button id="copy" type="button">Copiar enlace</button>
+</div>
+<form id="join" class="nested" hidden>
+<h3 id="join-title"></h3>
+<label for="full-name">Nombre y apellido</label><input id="full-name" autocomplete="name" minlength="3" maxlength="120" required>
+<label for="phone">Celular</label><input id="phone" type="tel" autocomplete="tel" maxlength="35" required>
+<label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" maxlength="254" required>
+<button id="join-submit">Inscribirme</button>
+</form>
+<button id="run" type="button" hidden>Hacer el sorteo</button>
+<p id="personal" hidden></p>
+<div id="all" hidden><h3>Quién le regaló a quién</h3><ul id="pairs"></ul></div>
 </section>
+<section id="feedback" hidden aria-label="Estado"><p id="message" role="status"></p></section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<script>
-"use strict";
-
-const byId = id => document.getElementById(id);
-const lines = value => value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-const nameKey = name => name.normalize("NFC").toLocaleLowerCase("es-AR");
-
-function shuffle(items) {
-  const result = [...items];
-  const sample = new Uint32Array(1);
-  for (let i = result.length - 1; i > 0; i--) {
-    const choices = i + 1;
-    const limit = 2 ** 32 - (2 ** 32 % choices);
-    do { crypto.getRandomValues(sample); } while (sample[0] >= limit);
-    const j = sample[0] % choices;
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
-function assign(names, rules) {
-  const people = new Map(names.map(name => [nameKey(name), name]));
-  if (names.length < 2 || names.length > 50 || names.some(name => name.length > 100)) {
-    throw new Error("Ingresá entre 2 y 50 participantes, con nombres de hasta 100 caracteres.");
-  }
-  if (people.size !== names.length) {
-    throw new Error("Hay nombres repetidos. Agregales un apellido o un apodo para distinguirlos.");
-  }
-
-  const excluded = new Map(names.map(name => [name, new Set([name])]));
-  for (const rule of rules) {
-    const pair = rule.split(/\s*(?:→|->)\s*/);
-    const [giver, receiver] = pair.map(name => people.get(nameKey(name)));
-    if (pair.length !== 2 || !giver || !receiver) {
-      throw new Error("Revisá esta exclusión: " + rule);
-    }
-    excluded.get(giver).add(receiver);
-  }
-
-  // Un camino aumentante permite reasignar una pareja si otra persona necesita ese destinatario.
-  const candidates = new Map(names.map(giver => [
-    giver, shuffle(names.filter(receiver => !excluded.get(giver).has(receiver)))
-  ]));
-  const givers = new Map();
-  function match(giver, visited) {
-    for (const receiver of candidates.get(giver)) {
-      if (visited.has(receiver)) continue;
-      visited.add(receiver);
-      if (!givers.has(receiver) || match(givers.get(receiver), visited)) {
-        givers.set(receiver, giver);
-        return true;
-      }
-    }
-    return false;
-  }
-  for (const giver of shuffle(names)) {
-    if (!match(giver, new Set())) {
-      throw new Error("No hay un sorteo posible con esas exclusiones. Revisalas y volvé a probar.");
-    }
-  }
-  return new Map([...givers].map(([receiver, giver]) => [giver, receiver]));
-}
-
-function makeLink(giver, receiver) {
-  const url = new URL(location.href);
-  url.search = "";
-  const bytes = new TextEncoder().encode(JSON.stringify([giver, receiver]));
-  url.hash = "regalo=" + btoa(String.fromCharCode(...bytes));
-  return url.href;
-}
-
-function readLink(hash) {
-  const bytes = Uint8Array.from(atob(hash.slice(8)), char => char.charCodeAt(0));
-  const pair = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  if (!Array.isArray(pair) || pair.length !== 2 ||
-      pair.some(name => typeof name !== "string" || !name.trim() || name.length > 100) ||
-      nameKey(pair[0]) === nameKey(pair[1])) {
-    throw new Error("Enlace inválido");
-  }
-  return pair;
-}
-
-function renderLinks(names, assignments) {
-  byId("rows").replaceChildren();
-  byId("copy-status").textContent = "";
-  for (const [index, name] of names.entries()) {
-    const row = document.createElement("div");
-    row.className = "row";
-    const input = document.createElement("input");
-    input.id = "link-" + index;
-    input.readOnly = true;
-    input.value = makeLink(name, assignments.get(name));
-    const label = document.createElement("label");
-    label.htmlFor = input.id;
-    label.textContent = name;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Copiar";
-    button.setAttribute("aria-label", "Copiar enlace para " + name);
-    button.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(input.value);
-        byId("copy-status").textContent = "Enlace copiado para " + name + ".";
-      } catch {
-        input.focus();
-        input.select();
-        byId("copy-status").textContent = "El enlace quedó seleccionado para que lo copies.";
-      }
-    });
-    row.append(label, input, button);
-    byId("rows").append(row);
-  }
-  byId("links").hidden = false;
-  byId("links-title").focus();
-}
-
-let signedIn = false;
-
-byId("draw").addEventListener("submit", event => {
-  event.preventDefault();
-  if (!signedIn || byId("draw").hidden) return;
-  const error = byId("error");
-  error.hidden = true;
-  try {
-    const names = lines(byId("names").value);
-    const assignments = assign(names, lines(byId("rules").value));
-    renderLinks(names, assignments);
-  } catch (problem) {
-    byId("links").hidden = true;
-    byId("rows").replaceChildren();
-    error.textContent = problem.message;
-    error.hidden = false;
-  }
-});
-
-function showPage() {
-  const assignmentPage = location.hash.startsWith("#regalo=");
-  byId("draw").hidden = assignmentPage || !signedIn;
-  byId("account").hidden = assignmentPage;
-  byId("links").hidden = assignmentPage || !signedIn || !byId("rows").children.length;
-  byId("reveal").hidden = !assignmentPage;
-  byId("recipient").hidden = true;
-  byId("open").onclick = null;
-  if (!assignmentPage) return;
-
-  try {
-    const [giver, receiver] = readLink(location.hash);
-    byId("greeting").textContent = "Hola, " + giver;
-    byId("open").hidden = false;
-    byId("open").onclick = () => {
-      byId("recipient").textContent = "Te toca regalarle a " + receiver + ".";
-      byId("recipient").hidden = false;
-      byId("open").hidden = true;
-      byId("recipient").focus();
-    };
-  } catch {
-    byId("greeting").textContent = "Este enlace está incompleto o es inválido.";
-    byId("open").hidden = true;
-  }
-}
-function setDrawSession(active) {
-  if (signedIn === active) return;
-  signedIn = active;
-  if (!active) {
-    byId("draw").reset();
-    byId("rows").replaceChildren();
-    byId("error").hidden = true;
-    byId("copy-status").textContent = "";
-  }
-  showPage();
-}
-
-window.addEventListener("hashchange", showPage);
-showPage();
-</script>
 <script type="module">
-const login = document.getElementById("google-login");
-const logout = document.getElementById("google-logout");
-const status = document.getElementById("auth-status");
-const callback = new URL("./", location.href).href;
-const query = new URLSearchParams(location.search);
-const fragment = new URLSearchParams(location.hash.slice(1));
-const rejected = query.has("error") || fragment.has("error");
-if (rejected) {
-  history.replaceState(null, "", callback);
-  status.textContent = "Google no pudo completar el acceso. Volvé a intentar.";
-}
 
+const el = id => document.getElementById(id);
+const root = new URL("./", location.href);
+const params = new URLSearchParams(location.search);
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const invitation = params.get("sorteo");
+const eventLink = id => new URL("?sorteo=" + id, root).href;
+const dateFmt = new Intl.DateTimeFormat("es-AR", {dateStyle:"medium", timeZone:"UTC"});
+const ms = 86400000;
+const dateTime = date => Date.parse(date + "T00:00:00Z");
+const displayDate = date => dateFmt.format(dateTime(date));
+const localDate = () => new Intl.DateTimeFormat("sv-SE", {
+  timeZone:"America/Argentina/Buenos_Aires", year:"numeric", month:"2-digit", day:"2-digit"
+}).format();
+const daysBetween = (date,today) => Math.round((dateTime(date)-dateTime(today))/ms);
+const until = (date,today) => {
+  const days = daysBetween(date,today);
+  if (days < 0) return displayDate(date) + " · Fecha cumplida";
+  if (days === 0) return displayDate(date) + " · Hoy";
+  return displayDate(date) + (days === 1 ? " · Falta 1 día" : " · Faltan " + days + " días");
+};
+
+function feedback(message) {
+  el("message").textContent = message;
+  el("feedback").hidden = !message;
+}
+function closingDate() {
+  const before = Number(el("before").value);
+  const gift = dateTime(el("gift").value);
+  if (!Number.isInteger(before) || before < 1 || before > 3650 || !Number.isFinite(gift)) return "";
+  return new Date(gift - before * ms).toISOString().slice(0,10);
+}
+function preview() {
+  const close = closingDate();
+  el("cap-field").hidden = el("mode").value !== "fixed";
+  el("date-preview").textContent = close ? "Cierre: " + until(close,localDate()) : "";
+}
+el("create").addEventListener("input",preview);
+
+let current = uuid.test(invitation ?? "") ? invitation : null;
+let signedIn = false;
+let currentUser = null;
+let manual = false;
+let shown = null;
+const status = el("auth-status");
 try {
-  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm");
+  const {createClient} = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm");
   const client = createClient(
     "https://ewrxopsjixniosjvcgfq.supabase.co",
     "sb_publishable_iBBxPPbtefnKDi8J49tjkA_VjSrMiSN",
     { auth: { flowType: "pkce", detectSessionInUrl: true } }
   );
+  const rpc = async (name,args) => {
+    const {data,error} = await client.rpc("amigo_" + name,args);
+    if (error) throw error;
+    return data;
+  };
 
-  function renderSession(session) {
-    setDrawSession(Boolean(session));
-    login.hidden = Boolean(session);
-    logout.hidden = !session;
-    if (session) status.textContent = "Sesión iniciada con Google.";
-    else if (status.textContent === "Verificando la sesión…") {
-      status.textContent = "Iniciá sesión para organizar un sorteo.";
-    }
+  function render(event) {
+    shown = event;
+    el("event").hidden = false;
+    el("event-title").textContent = event.title;
+    el("close-status").textContent = until(event.close,event.today);
+    el("gift-status").textContent = until(event.gift,event.today);
+    const pending = daysBetween(event.close,event.today);
+    el("draw-status").textContent = event.drawn ? "Realizado" :
+      pending > 0 ? until(event.close,event.today) :
+      event.total < 2 ? "Pendiente · se requieren dos personas" : "Pendiente de realizar";
+    const count = event.capacity ? event.total + " de " + event.capacity : String(event.total);
+    el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
+      (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
+    el("share").hidden = !event.owner;
+    el("invite").value = eventLink(current);
+    el("run").hidden = !event.can_draw;
+    const nextManual = Boolean(event.can_add);
+    if (manual !== nextManual) el("join").reset();
+    manual = nextManual;
+    el("join").hidden = !(manual || (event.open && !event.joined && event.email));
+    el("join-title").textContent = manual ? "Sumar una persona" : "Inscribirme";
+    el("join-submit").textContent = manual ? "Sumar al sorteo" : "Confirmar inscripción";
+    el("email").readOnly = !manual;
+    if (!manual) el("email").value = event.email ?? "";
+    el("personal").hidden = !event.recipient;
+    el("personal").textContent = event.recipient ? "Te toca regalarle a " + event.recipient + "." : "";
+    el("all").hidden = !event.pairs;
+    el("pairs").replaceChildren(...(event.pairs ?? []).map(([giver,receiver]) => {
+      const li = document.createElement("li");
+      li.textContent = giver + " → " + receiver;
+      return li;
+    }));
   }
 
-  client.auth.onAuthStateChange((event, session) => {
-    renderSession(session);
-    if (event === "SIGNED_OUT") status.textContent = "Sesión cerrada.";
-  });
-
-  const { data, error } = await client.auth.getSession();
-  if (query.has("code")) {
-    history.replaceState(null, "", callback);
-    if (!data.session) status.textContent = "No se pudo completar el acceso. Volvé a intentar.";
+  async function loadEvent() {
+    const id = current;
+    const user = currentUser;
+    if (!signedIn || !id) return;
+    const event = await rpc("get",{p_event:id});
+    if (signedIn && current === id && currentUser === user) render(event);
   }
-  if (error) status.textContent = "No se pudo recuperar la sesión. Volvé a iniciar sesión.";
-  renderSession(data.session);
+  async function loadMine() {
+    const user = currentUser;
+    const events = await rpc("list");
+    if (!signedIn || currentUser !== user) return;
+    el("mine").replaceChildren(...events.map(event => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = eventLink(event.id);
+      a.textContent = event.title;
+      li.append(a);
+      return li;
+    }));
+  }
+  function errorText(error) {
+    if (error.code === "PGRST202") return "El servicio de sorteos todavía no está configurado.";
+    if (error.code === "23514" || error.code === "23502") return "Revisá los datos del formulario.";
+    return error.code === "P0001" || !error.code && error instanceof Error
+      ? error.message : "No pudimos completar la operación. Volvé a intentar.";
+  }
+  async function action(button, work) {
+    if (button.disabled) return;
+    button.disabled = true;
+    feedback("");
+    try { await work(); } catch (error) { feedback(errorText(error)); }
+    finally { button.disabled = false; }
+  }
 
-  login.addEventListener("click", async () => {
-    login.disabled = true;
-    status.textContent = "Abriendo Google…";
-    try {
-      const { error: signInError } = await client.auth.signInWithOAuth({ provider: "google" });
-      if (signInError) throw signInError;
-    } catch {
-      status.textContent = "No se pudo abrir Google. Volvé a intentar.";
-      login.disabled = false;
-    }
+  el("create").addEventListener("submit",event => {
+    event.preventDefault();
+    action(event.submitter,async () => {
+      const close = closingDate();
+      const fixed = el("mode").value === "fixed";
+      const capacity = Number(el("cap").value);
+      if (!close || close <= localDate()) throw new Error("Elegí un cierre posterior a hoy.");
+      if (fixed && (!Number.isInteger(capacity) || capacity < 2 || capacity > 50)) {
+        throw new Error("Ingresá un cupo de 2 a 50 personas.");
+      }
+      const id = await rpc("create",{
+        p_title:el("title").value, p_gift:el("gift").value, p_close:close,
+        p_capacity:fixed ? capacity : null
+      });
+      location.assign(eventLink(id));
+    });
+  });
+  el("join").addEventListener("submit",event => {
+    event.preventDefault();
+    action(event.submitter,async () => {
+      await rpc("join",{p_event:current,p_name:el("full-name").value,
+        p_phone:el("phone").value,p_email:el("email").value,p_manual:manual});
+      el("join").reset();
+      feedback(manual ? "Persona agregada." : "Inscripción confirmada.");
+      await Promise.all([loadEvent(),loadMine()]);
+    });
+  });
+  el("run").addEventListener("click",() => {
+    if (!shown?.can_draw || !confirm("¿Hacer el sorteo con las personas inscriptas?")) return;
+    action(el("run"),async () => {
+      await rpc("draw",{p_event:current});
+      await loadEvent();
+      feedback("Sorteo realizado.");
+    });
+  });
+  el("copy").addEventListener("click",async () => {
+    try { await navigator.clipboard.writeText(el("invite").value); feedback("Enlace copiado."); }
+    catch { el("invite").focus(); el("invite").select(); feedback("Enlace seleccionado para copiar."); }
   });
 
-  logout.addEventListener("click", async () => {
-    logout.disabled = true;
-    try {
-      const { error: signOutError } = await client.auth.signOut({ scope: "local" });
-      if (signOutError) throw signOutError;
-    } catch {
-      status.textContent = "No se pudo cerrar la sesión. Volvé a intentar.";
-    } finally {
-      logout.disabled = false;
+  const pendingKey = "amigo-invitation";
+  const oauthError = params.has("error") || new URLSearchParams(location.hash.slice(1)).has("error");
+  const {data,error} = await client.auth.getSession();
+  if (params.has("code") || oauthError) {
+    const pending = sessionStorage.getItem(pendingKey);
+    if (uuid.test(pending ?? "")) current = pending;
+    history.replaceState(null,"",current ? eventLink(current) : root.href);
+    sessionStorage.removeItem(pendingKey);
+  }
+  function refreshSession(session) {
+    const nextUser = session?.user?.id ?? null;
+    if (nextUser !== currentUser || !nextUser) {
+      el("event").hidden = true;
+      el("personal").textContent = "";
+      el("pairs").replaceChildren();
+      el("mine").replaceChildren();
+      el("join").reset();
+      shown = null;
+      feedback("");
     }
+    currentUser = nextUser;
+    signedIn = Boolean(session);
+    el("workspace").hidden = !signedIn;
+    el("google-login").hidden = signedIn;
+    el("google-logout").hidden = !signedIn;
+    status.textContent = signedIn ? "Sesión iniciada con Google." :
+      oauthError || error ? "No se pudo completar el acceso. Volvé a intentar." :
+      current ? "Iniciá sesión para ver la invitación e inscribirte." : "Iniciá sesión para organizar un sorteo.";
+    if (signedIn) setTimeout(() => {
+      if (!signedIn) return;
+      Promise.all([loadMine(),loadEvent()]).catch(problem => feedback(errorText(problem)));
+    },0);
+  }
+  refreshSession(data.session);
+  client.auth.onAuthStateChange((event,session) => {
+    if (event !== "INITIAL_SESSION" && (session?.user?.id ?? null) !== currentUser) refreshSession(session);
   });
+
+  el("google-login").addEventListener("click",() => action(el("google-login"),async () => {
+    if (current) sessionStorage.setItem(pendingKey,current);
+    else sessionStorage.removeItem(pendingKey);
+    const {error: signInError} = await client.auth.signInWithOAuth({
+      provider:"google",options:{redirectTo:root.href}
+    });
+    if (signInError) throw signInError;
+  }));
+  el("google-logout").addEventListener("click",() => action(el("google-logout"),async () => {
+    const {error: signOutError} = await client.auth.signOut({scope:"local"});
+    if (signOutError) throw signOutError;
+  }));
+  setInterval(() => {
+    if (signedIn && current && !document.hidden) loadEvent().catch(() => {});
+  },30000);
 } catch {
   status.textContent = "El inicio de sesión no está disponible en este momento.";
 }
