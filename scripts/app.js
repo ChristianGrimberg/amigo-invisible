@@ -39,7 +39,7 @@ function scheduleRotation() {
   control.textContent = rotationPaused ? "▶" : "Ⅱ";
   control.setAttribute("aria-label",rotationPaused ? "Reproducir carrusel" : "Pausar carrusel");
   if (!hero.hidden && !document.hidden && !rotationPaused) {
-    rotation = setInterval(() => showSlide(slideIndex + 1),3000);
+    rotation = setInterval(() => showSlide(slideIndex + 1),5000);
   }
 }
 el("hero-play").addEventListener("click",() => {
