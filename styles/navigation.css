@@ -70,17 +70,21 @@
 .brand-hug::after { content:""; z-index:1; position:absolute; width:1.16rem; height:.43rem; border:solid #fff4d2; border-width:0 0 .18rem; border-radius:0 0 50% 50%; transform:rotate(-11deg); bottom:.56rem; }
 .account-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
 .account-actions button { padding:.58rem .35rem; }
-#profile-dialog {
+:is(#profile-dialog,#login-dialog) {
   width:min(100% - 2rem,31rem); max-height:calc(100dvh - 2rem); overflow:auto;
   border:1px solid #b4d7f4; border-radius:1.2rem; color:#152c56; background:#fff;
   box-shadow:0 20px 65px #17396a55; padding:clamp(1rem,4vw,1.8rem);
 }
-#profile-dialog::backdrop { background:#152c5660; }
+:is(#profile-dialog,#login-dialog)::backdrop { background:#152c5660; }
 .dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
 .dialog-heading h2 { margin:0; }
 #close-profile { font-size:1.25rem; line-height:1; }
 #hero-play { font-size:1rem; }
 @media (prefers-reduced-motion:no-preference) {
-  #profile-dialog[open] { animation:profile-in .18s ease-out; }
+  :is(#profile-dialog,#login-dialog)[open] { animation:profile-in .18s ease-out; }
   @keyframes profile-in { from { opacity:.6; transform:translateY(.35rem); } }
 }
+
+#login-dialog > #google-login { width:100%; margin-top:1rem; }
+#login-dialog #auth-status { margin-bottom:0; }
+#login-dialog #auth-status:empty { display:none; }
