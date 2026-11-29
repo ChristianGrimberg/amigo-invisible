@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="es-AR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Amigo invisible</title>
+<style>
+:root{color-scheme:light;background:#f4efe5;color:#183a35;font:1rem/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(100% - 2rem, 46rem);margin:clamp(2rem,8vw,6rem) auto}
+header{border-top:.4rem solid #e7a568;padding-top:1rem;margin-bottom:2rem}
+h1{font:700 clamp(2.6rem,9vw,5rem)/1 Georgia,serif;margin:.2em 0}
+h2{font:700 1.65rem Georgia,serif}
+form,section{background:#fffdf8;border:1px solid #d9d9c9;border-radius:1rem;padding:clamp(1rem,5vw,2rem);margin:1rem 0}
+label{display:block;font-weight:700;margin-top:1rem}
+small{display:block;margin:.2rem 0 .5rem;color:#435a54}
+textarea,input,button{font:inherit;border-radius:.5rem;padding:.65rem .8rem}
+textarea,input{display:block;width:100%;background:white;color:inherit;border:1px solid #788e82}
+textarea{resize:vertical}
+button{cursor:pointer;background:#215b4c;color:white;border:0;font-weight:700}
+form button{margin-top:1rem}
+:focus-visible{outline:3px solid #a54f0f;outline-offset:3px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;margin-bottom:1rem}
+.row label{grid-column:1/-1;overflow-wrap:anywhere}
+#error{color:#9d301d;font-weight:700}
+#recipient{font-size:1.5rem;font-weight:700;overflow-wrap:anywhere}
+</style>
+<main>
+<header><h1>Amigo invisible</h1><p>Organizá el sorteo y compartí una asignación por persona.</p></header>
+<form id="draw">
+<label for="names">Participantes</label>
+<small id="names-help">Escribí un nombre distinto por línea. De 2 a 50 personas.</small>
+<textarea id="names" rows="5" required aria-describedby="names-help" maxlength="5100" placeholder="Lucía&#10;Martín&#10;Sofía"></textarea>
+<label for="rules">Exclusiones opcionales</label>
+<small id="rules-help">Una por línea. Por ejemplo, «Lucía → Martín» evita que Lucía le regale a Martín. Para excluir ambos sentidos, agregá otra línea.</small>
+<textarea id="rules" rows="3" maxlength="30000" aria-describedby="rules-help" placeholder="Lucía → Martín"></textarea>
+<button>Sortear</button>
+<p id="error" role="alert" hidden></p>
+</form>
+<section id="links" hidden aria-labelledby="links-title">
+<h2 id="links-title" tabindex="-1">Enlaces individuales</h2>
+<p>Mandá cada enlace por privado. Cualquiera que lo tenga puede abrir esa asignación. Guardá los enlaces antes de cerrar la página.</p>
+<div id="rows"></div>
+<p id="copy-status" role="status"></p>
+</section>
+<section id="reveal" hidden>
+<h2 id="greeting"></h2>
+<button id="open">Ver a quién le regalo</button>
+<p id="recipient" tabindex="-1" hidden></p>
+</section>
+<noscript>Activá JavaScript para usar el sorteo.</noscript>
+</main>
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const lines = value => value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+const nameKey = name => name.normalize("NFC").toLocaleLowerCase("es-AR");
+
+function shuffle(items) {
+  const result = [...items];
+  const sample = new Uint32Array(1);
+  for (let i = result.length - 1; i > 0; i--) {
+    const choices = i + 1;
+    const limit = 2 ** 32 - (2 ** 32 % choices);
+    do { crypto.getRandomValues(sample); } while (sample[0] >= limit);
+    const j = sample[0] % choices;
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function assign(names, rules) {
+  const people = new Map(names.map(name => [nameKey(name), name]));
+  if (names.length < 2 || names.length > 50 || names.some(name => name.length > 100)) {
+    throw new Error("Ingresá entre 2 y 50 participantes, con nombres de hasta 100 caracteres.");
+  }
+  if (people.size !== names.length) {
+    throw new Error("Hay nombres repetidos. Agregales un apellido o un apodo para distinguirlos.");
+  }
+
+  const excluded = new Map(names.map(name => [name, new Set([name])]));
+  for (const rule of rules) {
+    const pair = rule.split(/\s*(?:→|->)\s*/);
+    const [giver, receiver] = pair.map(name => people.get(nameKey(name)));
+    if (pair.length !== 2 || !giver || !receiver) {
+      throw new Error("Revisá esta exclusión: " + rule);
+    }
+    excluded.get(giver).add(receiver);
+  }
+
+  // Un camino aumentante permite reasignar una pareja si otra persona necesita ese destinatario.
+  const candidates = new Map(names.map(giver => [
+    giver, shuffle(names.filter(receiver => !excluded.get(giver).has(receiver)))
+  ]));
+  const givers = new Map();
+  function match(giver, visited) {
+    for (const receiver of candidates.get(giver)) {
+      if (visited.has(receiver)) continue;
+      visited.add(receiver);
+      if (!givers.has(receiver) || match(givers.get(receiver), visited)) {
+        givers.set(receiver, giver);
+        return true;
+      }
+    }
+    return false;
+  }
+  for (const giver of shuffle(names)) {
+    if (!match(giver, new Set())) {
+      throw new Error("No hay un sorteo posible con esas exclusiones. Revisalas y volvé a probar.");
+    }
+  }
+  return new Map([...givers].map(([receiver, giver]) => [giver, receiver]));
+}
+
+function makeLink(giver, receiver) {
+  const url = new URL(location.href);
+  url.search = "";
+  const bytes = new TextEncoder().encode(JSON.stringify([giver, receiver]));
+  url.hash = "regalo=" + btoa(String.fromCharCode(...bytes));
+  return url.href;
+}
+
+function readLink(hash) {
+  const bytes = Uint8Array.from(atob(hash.slice(8)), char => char.charCodeAt(0));
+  const pair = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  if (!Array.isArray(pair) || pair.length !== 2 ||
+      pair.some(name => typeof name !== "string" || !name.trim() || name.length > 100) ||
+      nameKey(pair[0]) === nameKey(pair[1])) {
+    throw new Error("Enlace inválido");
+  }
+  return pair;
+}
+
+function renderLinks(names, assignments) {
+  byId("rows").replaceChildren();
+  byId("copy-status").textContent = "";
+  for (const [index, name] of names.entries()) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const input = document.createElement("input");
+    input.id = "link-" + index;
+    input.readOnly = true;
+    input.value = makeLink(name, assignments.get(name));
+    const label = document.createElement("label");
+    label.htmlFor = input.id;
+    label.textContent = name;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Copiar";
+    button.setAttribute("aria-label", "Copiar enlace para " + name);
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(input.value);
+        byId("copy-status").textContent = "Enlace copiado para " + name + ".";
+      } catch {
+        input.focus();
+        input.select();
+        byId("copy-status").textContent = "El enlace quedó seleccionado para que lo copies.";
+      }
+    });
+    row.append(label, input, button);
+    byId("rows").append(row);
+  }
+  byId("links").hidden = false;
+  byId("links-title").focus();
+}
+
+byId("draw").addEventListener("submit", event => {
+  event.preventDefault();
+  const error = byId("error");
+  error.hidden = true;
+  try {
+    const names = lines(byId("names").value);
+    const assignments = assign(names, lines(byId("rules").value));
+    renderLinks(names, assignments);
+  } catch (problem) {
+    byId("links").hidden = true;
+    error.textContent = problem.message;
+    error.hidden = false;
+  }
+});
+
+function showPage() {
+  const assignmentPage = location.hash.startsWith("#regalo=");
+  byId("draw").hidden = assignmentPage;
+  byId("links").hidden = assignmentPage || !byId("rows").children.length;
+  byId("reveal").hidden = !assignmentPage;
+  byId("recipient").hidden = true;
+  byId("open").onclick = null;
+  if (!assignmentPage) return;
+
+  try {
+    const [giver, receiver] = readLink(location.hash);
+    byId("greeting").textContent = "Hola, " + giver;
+    byId("open").hidden = false;
+    byId("open").onclick = () => {
+      byId("recipient").textContent = "Te toca regalarle a " + receiver + ".";
+      byId("recipient").hidden = false;
+      byId("open").hidden = true;
+      byId("recipient").focus();
+    };
+  } catch {
+    byId("greeting").textContent = "Este enlace está incompleto o es inválido.";
+    byId("open").hidden = true;
+  }
+}
+window.addEventListener("hashchange", showPage);
+showPage();
+</script>
+</html>
