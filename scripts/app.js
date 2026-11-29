@@ -57,18 +57,26 @@ motionPreference.addEventListener("change",event => {
   scheduleRotation();
 });
 const drawMenu = el("draw-menu");
+function showDrawView(hash = location.hash) {
+  const target = ["#history","#create-panel","#workspace"].includes(hash) ? hash : current ? "#event" : "#workspace";
+  for (const id of ["workspace","history","create-panel","event"]) {
+    el(id).hidden = !signedIn || target !== "#" + id || (id === "event" && !shown);
+  }
+  for (const link of drawMenu.querySelectorAll("nav a")) {
+    if (link.hash === target) link.setAttribute("aria-current","location");
+    else link.removeAttribute("aria-current");
+  }
+}
 drawMenu.querySelector("nav").addEventListener("click",event => {
   const link = event.target.closest("a");
   if (!link) return;
   drawMenu.open = false;
-  const target = link.hash;
-  el("history").hidden = target !== "#history";
-  el("workspace").hidden = target === "#history";
-  if (target === "#create-panel") el("create-panel").open = true;
-  const focus = target === "#history" ? el("history-title") :
-    target === "#workspace" ? el("mine-title") : el("title");
+  showDrawView(link.hash);
+  const focus = link.hash === "#history" ? el("history-title") :
+    link.hash === "#workspace" ? el("mine-title") : el("title");
   focus.focus({preventScroll:true});
 });
+window.addEventListener("hashchange",() => showDrawView());
 const root = new URL("./", location.href);
 const params = new URLSearchParams(location.search);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -177,8 +185,9 @@ try {
   };
 
   function render(event) {
+    const previousRecipient = shown?.recipient;
     shown = event;
-    el("event").hidden = false;
+    showDrawView();
     el("event-title").textContent = event.title;
     el("close-status").textContent = until(event.close,event.today);
     el("gift-status").textContent = until(event.gift,event.today);
@@ -201,7 +210,9 @@ try {
     el("email").readOnly = !manual;
     if (!manual) el("email").value = event.email ?? "";
     el("personal").hidden = !event.recipient;
-    el("personal").textContent = event.recipient ? "Te toca regalarle a " + event.recipient + "." : "";
+    if (previousRecipient !== event.recipient || !el("personal").firstChild) {
+      el("personal").replaceChildren(...(event.recipient ? [revealControl(async () => event.recipient)] : []));
+    }
     el("all").hidden = !event.pairs;
     el("pairs").replaceChildren(...(event.pairs ?? []).map(([giver,receiver]) => {
       const li = document.createElement("li");
@@ -217,21 +228,125 @@ try {
     const event = await rpc("get",{p_event:id});
     if (signedIn && current === id && currentUser === user) render(event);
   }
+  const svgIcon = paths => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 24 24");
+    svg.setAttribute("aria-hidden","true");
+    for (const d of paths) {
+      const path = document.createElementNS(svg.namespaceURI,"path");
+      path.setAttribute("d",d);
+      svg.append(path);
+    }
+    return svg;
+  };
+
+  function revealControl(readRecipient) {
+    const box = document.createElement("div");
+    box.className = "gift-secret";
+    const eye = document.createElement("button");
+    eye.type = "button";
+    eye.className = "secondary gift-icon";
+    eye.setAttribute("aria-label","Mantené presionado para ver a quién le regalás");
+    eye.append(svgIcon(["M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z","M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"]));
+    const caption = document.createElement("span");
+    caption.className = "secret-name";
+    caption.textContent = "Asignación oculta";
+    let hold = null;
+    function endHold() {
+      hold = null;
+      caption.textContent = "Asignación oculta";
+    }
+    async function startHold() {
+      if (hold) return;
+      const attempt = {};
+      hold = attempt;
+      caption.textContent = "Abriendo…";
+      try {
+        const recipient = await readRecipient();
+        if (hold === attempt) caption.textContent = recipient ? "Te toca regalarle a " + recipient : "Asignación no disponible";
+      } catch {
+        if (hold === attempt) caption.textContent = "No pudimos mostrar la asignación.";
+      }
+    }
+    eye.addEventListener("pointerdown",event => {
+      if (event.button !== 0) return;
+      eye.setPointerCapture(event.pointerId);
+      startHold();
+    });
+    for (const type of ["pointerup","pointercancel","lostpointercapture","blur"]) eye.addEventListener(type,endHold);
+    eye.addEventListener("contextmenu",event => event.preventDefault());
+    eye.addEventListener("keydown", event => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault();
+      if (!event.repeat) startHold();
+    });
+    eye.addEventListener("keyup", event => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault();
+      endHold();
+    });
+    box.append(eye,caption);
+    return box;
+  }
+
+  function drawCard(event) {
+    const card = document.createElement("li");
+    card.className = "gift-card";
+    const heading = document.createElement("h3");
+    const link = document.createElement("a");
+    link.href = eventLink(event.id);
+    link.textContent = event.title;
+    heading.append(link);
+
+    const share = document.createElement("button");
+    share.type = "button";
+    share.className = "secondary gift-icon";
+    share.setAttribute("aria-label","Compartir enlace de " + event.title);
+    share.append(svgIcon(["M12 15V3m-4 4 4-4 4 4","M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"]));
+    share.addEventListener("click",async () => {
+      try {
+        if (navigator.share) await navigator.share({title:event.title,url:link.href});
+        else {
+          await navigator.clipboard.writeText(link.href);
+          feedback("Enlace copiado.");
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") feedback("No pudimos compartir el enlace. Podés copiarlo desde el detalle.");
+      }
+    });
+
+    const header = document.createElement("div");
+    header.className = "gift-card-heading";
+    header.append(heading,share);
+    const badges = document.createElement("ul");
+    badges.className = "gift-card-status";
+    for (const [label,kind] of [
+      [event.open ? "Inscripción abierta" : "Inscripción cerrada", event.open ? "open" : "closed"],
+      [event.drawn ? "Sorteo realizado" : "Sorteo pendiente",event.drawn ? "done" : "pending"],
+      [event.gift && event.today ? until(event.gift,event.today) : "Fecha de entrega","date"]
+    ]) {
+      const badge = document.createElement("li");
+      badge.dataset.kind = kind;
+      badge.textContent = label;
+      badges.append(badge);
+    }
+    card.append(header,badges);
+    if (event.has_recipient) card.append(revealControl(async () => (await rpc("get",{p_event:event.id})).recipient));
+    return card;
+  }
+
+  let listVersion = "";
   async function loadMine() {
     const user = currentUser;
     const events = await rpc("list");
     if (!signedIn || currentUser !== user) return;
+    const version = JSON.stringify(events);
+    if (version === listVersion) return;
+    listVersion = version;
     for (const [list, empty, historical] of [["mine","mine-empty",false],["past","history-empty",true]]) {
       const matching = events.filter(event => Boolean(event.historical) === historical);
       el(empty).hidden = matching.length !== 0;
-      el(list).replaceChildren(...matching.map(event => {
-      const li = document.createElement("li");
-      const a = document.createElement("a");
-      a.href = eventLink(event.id);
-      a.textContent = historical && event.gift ? event.title + " · " + displayDate(event.gift) : event.title;
-      li.append(a);
-      return li;
-      }));
+      el(list).replaceChildren(...matching.map(drawCard));
     }
   }
   function errorText(error) {
@@ -428,6 +543,7 @@ try {
       el("pairs").replaceChildren();
       el("mine").replaceChildren();
       el("past").replaceChildren();
+      listVersion = "";
       drawMenu.open = false;
       accountMenu.open = false;
       el("join").reset();
@@ -459,8 +575,7 @@ try {
     scheduleRotation();
     drawMenu.hidden = !signedIn;
     accountMenu.hidden = !signedIn;
-    el("history").hidden = !signedIn || location.hash !== "#history";
-    el("workspace").hidden = !signedIn || !el("history").hidden;
+    showDrawView();
     el("profile").hidden = !signedIn;
     if (signedIn && !checkIdle()) return;
     if (session) {
@@ -528,7 +643,10 @@ try {
     if (key) localStorage.removeItem(key);
   }));
   setInterval(() => {
-    if (signedIn && current && !document.hidden) loadEvent().catch(() => {});
+    if (signedIn && !document.hidden) {
+      loadMine().catch(() => {});
+      if (current) loadEvent().catch(() => {});
+    }
   },30000);
 } catch {
   hero.hidden = false;

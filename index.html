@@ -7,10 +7,11 @@
 <link rel="stylesheet" href="./styles/base.css">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css">
+<link rel="stylesheet" href="./styles/cards.css">
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
-<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list" aria-hidden="true">☷</span>Mis sorteos</a><a href="#create-panel"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear un nuevo sorteo</a><a href="#history"><span class="ui-icon icon-history" aria-hidden="true">◷</span>Histórico</a></nav>
+<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list" aria-hidden="true">☷</span>Mis sorteos invisibles</a><a href="#create-panel"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear un nuevo sorteo</a><a href="#history"><span class="ui-icon icon-history" aria-hidden="true">◷</span>Histórico</a></nav>
 </details>
 <a class="brand" href="./"><span class="brand-hug" aria-hidden="true"><span></span><span></span></span>Amigo invisible</a>
 </div>
@@ -103,11 +104,12 @@
   </div>
 </section>
 <section id="workspace" hidden aria-labelledby="mine-title">
-<h2 id="mine-title" tabindex="-1">Mis sorteos</h2>
+<h2 id="mine-title" tabindex="-1">Mis sorteos invisibles</h2>
 <p id="mine-empty" hidden>No tenés sorteos activos.</p>
 <ul id="mine"></ul>
-<details id="create-panel">
-<summary><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear un sorteo</summary>
+</section>
+<section id="create-panel" hidden aria-labelledby="create-title">
+<h2 id="create-title">Crear un nuevo sorteo</h2>
 <form id="create" class="nested">
 <label for="title">Nombre del sorteo</label><input id="title" maxlength="100" required>
 <label for="gift">Fecha de entrega del regalo</label><input id="gift" type="date" required>
@@ -119,7 +121,6 @@
 <p id="date-preview" role="status"></p>
 <button><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear sorteo</button>
 </form>
-</details>
 </section>
 <section id="history" hidden aria-labelledby="history-title">
 <h2 id="history-title" tabindex="-1">Histórico</h2>
@@ -147,12 +148,12 @@
 <button id="join-submit">Inscribirme</button>
 </form>
 <button id="run" type="button" hidden><span class="ui-icon icon-draw" aria-hidden="true">↻</span>Hacer el sorteo</button>
-<p id="personal" hidden></p>
+<div id="personal" hidden></div>
 <div id="all" hidden><h3>Quién le regaló a quién</h3><ul id="pairs"></ul></div>
 </section>
 <section id="feedback" hidden aria-label="Estado"><p id="message" role="status"></p></section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
 <footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad.</footer>
-<script type="module" src="./scripts/app.js?v=acceso"></script>
+<script type="module" src="./scripts/app.js?v=tarjetas"></script>
 </html>
