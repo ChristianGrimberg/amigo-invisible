@@ -32,9 +32,9 @@ form button{margin-top:1rem}
 <h2 id="account-title">Mi cuenta</h2>
 <button type="button" id="google-login" hidden>Continuar con Google</button>
 <button type="button" id="google-logout" hidden>Cerrar sesión</button>
-<p id="auth-status" role="status"></p>
+<p id="auth-status" role="status">Verificando la sesión…</p>
 </section>
-<form id="draw">
+<form id="draw" hidden>
 <label for="names">Participantes</label>
 <small id="names-help">Escribí un nombre distinto por línea. De 2 a 50 personas.</small>
 <textarea id="names" rows="5" required aria-describedby="names-help" maxlength="5100" placeholder="Lucía&#10;Martín&#10;Sofía"></textarea>
@@ -173,8 +173,11 @@ function renderLinks(names, assignments) {
   byId("links-title").focus();
 }
 
+let signedIn = false;
+
 byId("draw").addEventListener("submit", event => {
   event.preventDefault();
+  if (!signedIn || byId("draw").hidden) return;
   const error = byId("error");
   error.hidden = true;
   try {
@@ -183,6 +186,7 @@ byId("draw").addEventListener("submit", event => {
     renderLinks(names, assignments);
   } catch (problem) {
     byId("links").hidden = true;
+    byId("rows").replaceChildren();
     error.textContent = problem.message;
     error.hidden = false;
   }
@@ -190,9 +194,9 @@ byId("draw").addEventListener("submit", event => {
 
 function showPage() {
   const assignmentPage = location.hash.startsWith("#regalo=");
-  byId("draw").hidden = assignmentPage;
+  byId("draw").hidden = assignmentPage || !signedIn;
   byId("account").hidden = assignmentPage;
-  byId("links").hidden = assignmentPage || !byId("rows").children.length;
+  byId("links").hidden = assignmentPage || !signedIn || !byId("rows").children.length;
   byId("reveal").hidden = !assignmentPage;
   byId("recipient").hidden = true;
   byId("open").onclick = null;
@@ -213,6 +217,18 @@ function showPage() {
     byId("open").hidden = true;
   }
 }
+function setDrawSession(active) {
+  if (signedIn === active) return;
+  signedIn = active;
+  if (!active) {
+    byId("draw").reset();
+    byId("rows").replaceChildren();
+    byId("error").hidden = true;
+    byId("copy-status").textContent = "";
+  }
+  showPage();
+}
+
 window.addEventListener("hashchange", showPage);
 showPage();
 </script>
@@ -238,9 +254,13 @@ try {
   );
 
   function renderSession(session) {
+    setDrawSession(Boolean(session));
     login.hidden = Boolean(session);
     logout.hidden = !session;
     if (session) status.textContent = "Sesión iniciada con Google.";
+    else if (status.textContent === "Verificando la sesión…") {
+      status.textContent = "Iniciá sesión para organizar un sorteo.";
+    }
   }
 
   client.auth.onAuthStateChange((event, session) => {
