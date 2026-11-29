@@ -29,6 +29,33 @@ function showSlide(index) {
 el("hero-prev").addEventListener("click",() => showSlide(slideIndex-1));
 el("hero-next").addEventListener("click",() => showSlide(slideIndex+1));
 slideButtons.forEach(button => button.addEventListener("click",() => showSlide(Number(button.dataset.slide))));
+const hero = el("hero-title").closest(".hero");
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+let rotation;
+let rotationPaused = motionPreference.matches;
+function scheduleRotation() {
+  clearInterval(rotation);
+  const control = el("hero-play");
+  control.textContent = rotationPaused ? "▶" : "Ⅱ";
+  control.setAttribute("aria-label",rotationPaused ? "Reproducir carrusel" : "Pausar carrusel");
+  if (!hero.hidden && !document.hidden && !rotationPaused) {
+    rotation = setInterval(() => showSlide(slideIndex + 1),3000);
+  }
+}
+el("hero-play").addEventListener("click",() => {
+  rotationPaused = !rotationPaused;
+  scheduleRotation();
+});
+hero.addEventListener("focusin",event => {
+  if (event.target === el("hero-play")) return;
+  rotationPaused = true;
+  scheduleRotation();
+});
+document.addEventListener("visibilitychange",scheduleRotation);
+motionPreference.addEventListener("change",event => {
+  rotationPaused = event.matches;
+  scheduleRotation();
+});
 const drawMenu = el("draw-menu");
 drawMenu.querySelector("nav").addEventListener("click",event => {
   const link = event.target.closest("a");
@@ -67,6 +94,20 @@ function profileFeedback(message) {
   el("profile-message").hidden = !message;
 }
 const accountMenu = el("account-menu");
+const profileDialog = el("profile-dialog");
+el("open-profile").addEventListener("click",() => {
+  accountMenu.open = false;
+  profileFeedback("");
+  profileDialog.showModal();
+});
+el("close-profile").addEventListener("click",() => profileDialog.close());
+profileDialog.addEventListener("close",() => {
+  if (!accountMenu.hidden) accountMenu.querySelector("summary").focus();
+});
+function accountFeedback(message) {
+  el("account-message").textContent = message;
+  el("account-message").hidden = !message;
+}
 document.addEventListener("click", event => {
   for (const menu of [accountMenu,drawMenu]) {
     if (menu.open && !menu.contains(event.target)) menu.open = false;
@@ -184,7 +225,7 @@ try {
     button.disabled = true;
     const report = button.id === "google-login" ? message => {
       if (message) status.textContent = message;
-    } : accountMenu.contains(button) ? profileFeedback : feedback;
+    } : profileDialog.contains(button) ? profileFeedback : accountMenu.contains(button) ? accountFeedback : feedback;
     report("");
     try { await work(); } catch (error) { report(errorText(error)); }
     finally { button.disabled = false; }
@@ -250,7 +291,8 @@ try {
     const googleName = user.user_metadata?.full_name || user.user_metadata?.name;
     const display = saved?.display_name || googleName || user.email || "Mi cuenta";
     el("profile-name").textContent = display;
-    el("profile-email").textContent = user.email || "";
+    el("profile-email").textContent = saved?.contact_email || user.email || "";
+    el("profile-contact").value = saved?.contact_email || user.email || "";
     el("profile-display").value = display.slice(0,100);
     const picture = el("avatar-picture");
     picture.hidden = !saved?.avatar;
@@ -267,7 +309,7 @@ try {
   }
 
   async function loadProfile(user) {
-    const {data,error} = await client.from("amigo_profiles").select("display_name,avatar")
+    const {data,error} = await client.from("amigo_profiles").select("display_name,avatar,contact_email")
       .eq("user_id",user.id).maybeSingle();
     if (currentUser !== user.id) return;
     if (error) throw error;
@@ -298,10 +340,13 @@ try {
     if (error || !user || user.id !== currentUser) throw new Error("Volvé a iniciar sesión.");
     const displayName = el("profile-display").value.trim();
     if (!displayName) throw new Error("Ingresá un nombre para mostrar.");
+    const emailField = el("profile-contact");
+    if (!emailField.reportValidity()) return;
+    const contactEmail = emailField.value.trim() || null;
     const file = el("avatar-file").files[0];
     const avatar = removeAvatar ? null : file ? await avatarData(file) : profile?.avatar ?? null;
     const {error: writeError} = await client.from("amigo_profiles")
-      .upsert({user_id:user.id,display_name:displayName,avatar});
+      .upsert({user_id:user.id,display_name:displayName,avatar,contact_email:contactEmail});
     if (writeError) throw writeError;
     if (currentUser !== user.id) return;
     profile = {display_name:displayName,avatar};
@@ -374,7 +419,8 @@ try {
       profile = null;
       profileFeedback("");
       el("profile-form").reset();
-      el("profile-details").open = false;
+      if (profileDialog.open) profileDialog.close();
+      accountFeedback("");
       el("account-delete").open = false;
       el("delete-confirm").value = "";
       el("delete-account").disabled = true;
@@ -389,6 +435,8 @@ try {
     }
     currentUser = nextUser;
     signedIn = Boolean(session);
+    hero.hidden = signedIn;
+    scheduleRotation();
     drawMenu.hidden = !signedIn;
     accountMenu.hidden = !signedIn;
     el("history").hidden = !signedIn || location.hash !== "#history";
@@ -432,5 +480,7 @@ try {
     if (signedIn && current && !document.hidden) loadEvent().catch(() => {});
   },30000);
 } catch {
+  hero.hidden = false;
+  scheduleRotation();
   status.textContent = "El inicio de sesión no está disponible en este momento.";
 }
