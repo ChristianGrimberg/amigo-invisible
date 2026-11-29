@@ -5,7 +5,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Amigo invisible</title>
 <link rel="stylesheet" href="./styles/base.css">
-<link rel="stylesheet" href="./styles/navigation.css?v=perfil-carrusel">
+<link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
@@ -13,7 +13,7 @@
 </details>
 <a class="brand" href="./"><span class="brand-hug" aria-hidden="true"><span></span><span></span></span>Amigo invisible</a>
 </div>
-<button type="button" id="google-login" hidden>Iniciar sesión</button>
+<button type="button" id="open-login" hidden>Iniciar sesión</button>
 <details id="account-menu" class="account-menu" hidden>
 <summary aria-label="Mi cuenta"><img id="header-avatar" class="avatar" alt="" hidden><span id="header-initial" class="avatar" aria-hidden="true"></span><span class="account-chevron" aria-hidden="true"></span></summary>
 <section id="account" aria-labelledby="account-title">
@@ -57,7 +57,16 @@
 </details>
 <p id="profile-message" role="status" hidden></p>
 </dialog>
-<p id="auth-status" class="auth-note" role="status">Verificando la sesión…</p>
+<dialog id="login-dialog" aria-labelledby="login-title">
+<div class="dialog-heading"><h2 id="login-title">Iniciar sesión</h2><button type="button" id="close-login" class="secondary" aria-label="Cerrar inicio de sesión">×</button></div>
+<button type="button" id="google-login" class="secondary">Continuar con Google</button>
+<form id="login-form" class="nested">
+<label for="login-email">Correo electrónico</label><input id="login-email" type="email" autocomplete="username" maxlength="254" required>
+<label for="login-password">Contraseña</label><input id="login-password" type="password" autocomplete="current-password" required>
+<div class="profile-actions"><button type="submit" id="email-submit">Iniciar sesión</button><button type="button" id="auth-mode" class="secondary">Crear una cuenta</button></div>
+</form>
+<p id="auth-status" role="status"></p>
+</dialog>
 <main>
 <section class="hero" hidden aria-labelledby="hero-title">
   <div id="hero-copy">
@@ -138,5 +147,5 @@
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
 <footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad.</footer>
-<script type="module" src="./scripts/app.js?v=perfil-carrusel"></script>
+<script type="module" src="./scripts/app.js?v=acceso"></script>
 </html>
