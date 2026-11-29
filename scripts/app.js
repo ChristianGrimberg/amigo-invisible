@@ -143,6 +143,26 @@ let currentUser = null;
 let manual = false;
 let shown = null;
 const status = el("auth-status");
+const loginDialog = el("login-dialog");
+let registering = false;
+function setLoginMode(createAccount) {
+  registering = createAccount;
+  el("login-title").textContent = createAccount ? "Crear una cuenta" : "Iniciar sesión";
+  el("email-submit").textContent = createAccount ? "Registrarme" : "Iniciar sesión";
+  el("auth-mode").textContent = createAccount ? "Ya tengo cuenta" : "Crear una cuenta";
+  const password = el("login-password");
+  password.value = "";
+  password.autocomplete = createAccount ? "new-password" : "current-password";
+  password.minLength = createAccount ? 8 : 0;
+  status.textContent = createAccount ? "Usá al menos 8 caracteres para la contraseña." : "";
+}
+el("open-login").addEventListener("click",() => loginDialog.showModal());
+el("close-login").addEventListener("click",() => loginDialog.close());
+el("auth-mode").addEventListener("click",() => setLoginMode(!registering));
+loginDialog.addEventListener("close",() => {
+  el("login-form").reset();
+  setLoginMode(false);
+});
 try {
   const {createClient} = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm");
   const client = createClient(
@@ -223,8 +243,8 @@ try {
   async function action(button, work) {
     if (button.disabled) return;
     button.disabled = true;
-    const report = button.id === "google-login" ? message => {
-      if (message) status.textContent = message;
+    const report = loginDialog.contains(button) ? message => {
+      status.textContent = message;
     } : profileDialog.contains(button) ? profileFeedback : accountMenu.contains(button) ? accountFeedback : feedback;
     report("");
     try { await work(); } catch (error) { report(errorText(error)); }
@@ -362,7 +382,7 @@ try {
     if (remaining <= 0) {
       localStorage.removeItem(activityKey);
       refreshSession(null);
-      status.textContent = "Sesión cerrada por inactividad.";
+      feedback("Sesión cerrada por inactividad.");
       client.auth.signOut({scope:"local"}).catch(() => {});
       return false;
     }
@@ -447,11 +467,13 @@ try {
       renderProfile(session.user,null);
       setTimeout(() => loadProfile(session.user).catch(problem => feedback(errorText(problem))),0);
     }
-    el("google-login").hidden = signedIn;
+    el("open-login").hidden = signedIn;
+    if (signedIn && loginDialog.open) loginDialog.close();
     el("google-logout").hidden = !signedIn;
     status.textContent = signedIn ? "" :
       oauthError || error ? "No se pudo completar el acceso. Volvé a intentar." :
-      current ? "Iniciá sesión para ver la invitación e inscribirte." : "Iniciá sesión para organizar un sorteo.";
+      "";
+    if (status.textContent && !loginDialog.open) feedback(status.textContent);
     if (signedIn) setTimeout(() => {
       if (!signedIn) return;
       Promise.all([loadMine(),loadEvent()]).catch(problem => feedback(errorText(problem)));
@@ -462,6 +484,35 @@ try {
     if (event !== "INITIAL_SESSION" && (session?.user?.id ?? null) !== currentUser) refreshSession(session);
   });
 
+  el("login-form").addEventListener("submit",event => {
+    event.preventDefault();
+    const isRegistration = registering;
+    const credentials = {
+      email:el("login-email").value.trim(),
+      password:el("login-password").value
+    };
+    el("login-password").value = "";
+    action(event.submitter,async () => {
+      if (isRegistration) {
+        if (current) sessionStorage.setItem(pendingKey,current);
+        const {data,error} = await client.auth.signUp({
+          ...credentials,options:{emailRedirectTo:root.href}
+        });
+        if (error) throw new Error(error.status === 429
+          ? "Se alcanzó el límite de envíos. Volvé a intentar más tarde."
+          : "No pudimos completar el registro. Revisá el correo y la contraseña.");
+        if (!data.session) {
+          setLoginMode(false);
+          status.textContent = "Revisá tu correo para confirmar la cuenta. Después vas a poder iniciar sesión.";
+        }
+      } else {
+        const {error} = await client.auth.signInWithPassword(credentials);
+        if (error) throw new Error(error.code === "email_not_confirmed"
+          ? "Confirmá tu correo antes de iniciar sesión."
+          : "No pudimos iniciar sesión. Revisá el correo y la contraseña.");
+      }
+    });
+  });
   el("google-login").addEventListener("click",() => action(el("google-login"),async () => {
     if (current) sessionStorage.setItem(pendingKey,current);
     else sessionStorage.removeItem(pendingKey);
@@ -482,5 +533,5 @@ try {
 } catch {
   hero.hidden = false;
   scheduleRotation();
-  status.textContent = "El inicio de sesión no está disponible en este momento.";
+  feedback("El inicio de sesión no está disponible en este momento.");
 }
