@@ -162,11 +162,26 @@ function setLoginMode(createAccount) {
   password.value = "";
   password.autocomplete = createAccount ? "new-password" : "current-password";
   password.minLength = createAccount ? 8 : 0;
+  const repeat = el("repeat-password");
+  repeat.value = "";
+  repeat.setCustomValidity("");
+  repeat.disabled = !createAccount;
+  repeat.required = createAccount;
+  el("repeat-password-field").hidden = !createAccount;
   status.textContent = createAccount ? "Usá al menos 8 caracteres para la contraseña." : "";
 }
 el("open-login").addEventListener("click",() => loginDialog.showModal());
 el("close-login").addEventListener("click",() => loginDialog.close());
 el("auth-mode").addEventListener("click",() => setLoginMode(!registering));
+function validateRepeatedPassword() {
+  const repeat = el("repeat-password");
+  repeat.setCustomValidity(registering && repeat.value !== el("login-password").value
+    ? "Las contraseñas no coinciden." : "");
+  return repeat.reportValidity();
+}
+for (const field of ["login-password","repeat-password"]) {
+  el(field).addEventListener("input",() => el("repeat-password").setCustomValidity(""));
+}
 loginDialog.addEventListener("close",() => {
   el("login-form").reset();
   setLoginMode(false);
@@ -648,24 +663,39 @@ try {
   el("login-form").addEventListener("submit",event => {
     event.preventDefault();
     const isRegistration = registering;
+    if (isRegistration && !validateRepeatedPassword()) return;
     const credentials = {
       email:el("login-email").value.trim(),
       password:el("login-password").value
     };
-    el("login-password").value = "";
     action(event.submitter,async () => {
       if (isRegistration) {
         if (current) sessionStorage.setItem(pendingKey,current);
         const {data,error} = await client.auth.signUp({
           ...credentials,options:{emailRedirectTo:root.href}
         });
-        if (error) throw new Error(error.status === 429
-          ? "Se alcanzó el límite de envíos. Volvé a intentar más tarde."
-          : "No pudimos completar el registro. Revisá el correo y la contraseña.");
-        if (!data.session) {
-          setLoginMode(false);
-          status.textContent = "Revisá tu correo para confirmar la cuenta. Después vas a poder iniciar sesión.";
+        if (error) {
+          const messages = {
+            over_email_send_rate_limit:"Se alcanzó el límite de correos de confirmación. Esperá un rato antes de volver a intentar.",
+            email_address_invalid:"Supabase rechazó esta dirección. Revisá que esté bien escrita y usá un correo que pueda recibir la confirmación.",
+            email_address_not_authorized:"El servicio de correo todavía no está habilitado para esta dirección. Por ahora podés ingresar con Google.",
+            weak_password:"Elegí una contraseña más segura e ingresala en ambos campos.",
+            user_already_exists:"Ya hay una cuenta con este correo. Elegí Ya tengo cuenta."
+          };
+          throw new Error(messages[error.code] || (error.status === 429
+            ? "Hay demasiados intentos. Volvé a intentar más tarde."
+            : "No pudimos completar el registro. Volvé a intentar."));
         }
+        if (data.session) {
+          await client.auth.signOut({scope:"local"});
+          if (!loginDialog.open) loginDialog.showModal();
+        }
+        setLoginMode(false);
+        el("login-email").value = credentials.email;
+        el("login-password").focus();
+        status.textContent = data.session
+          ? "Cuenta creada. Ingresá con tu correo y contraseña."
+          : "Si el correo admite el registro, vas a recibir un enlace para confirmar la cuenta. Después ingresá con tu correo y contraseña.";
       } else {
         const {error} = await client.auth.signInWithPassword(credentials);
         if (error) throw new Error(error.code === "email_not_confirmed"
