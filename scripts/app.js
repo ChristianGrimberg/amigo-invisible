@@ -211,7 +211,7 @@ try {
     if (!manual) el("email").value = event.email ?? "";
     el("personal").hidden = !event.recipient;
     if (previousRecipient !== event.recipient || !el("personal").firstChild) {
-      el("personal").replaceChildren(...(event.recipient ? [revealControl(async () => event.recipient)] : []));
+      el("personal").replaceChildren(...(event.recipient ? [revealControl(current)] : []));
     }
     el("all").hidden = !event.pairs;
     el("pairs").replaceChildren(...(event.pairs ?? []).map(([giver,receiver]) => {
@@ -240,54 +240,94 @@ try {
     return svg;
   };
 
-  function revealControl(readRecipient) {
+  let closeReveal = () => {};
+
+  function celebrate() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+    const rain = document.createElement("div");
+    rain.className = "confetti-rain";
+    rain.setAttribute("aria-hidden","true");
+    const colors = ["#4fa9eb","#f5bf4e","#fff","#184e83","#a7ddff"];
+    for (let i=0;i<45;i++) {
+      const piece = document.createElement("i");
+      piece.style.setProperty("--x",Math.random()*100+"%");
+      piece.style.setProperty("--delay",Math.random()*-4+"s");
+      piece.style.setProperty("--duration",2.6+Math.random()*1.9+"s");
+      piece.style.setProperty("--drift",(Math.random()-.5)*15+"vw");
+      piece.style.setProperty("--confetti-color",colors[i%colors.length]);
+      rain.append(piece);
+    }
+    document.body.append(rain);
+    return rain;
+  }
+
+  function revealControl(eventId) {
     const box = document.createElement("div");
     box.className = "gift-secret";
     const eye = document.createElement("button");
     eye.type = "button";
-    eye.className = "secondary gift-icon";
-    eye.setAttribute("aria-label","Mantené presionado para ver a quién le regalás");
-    eye.append(svgIcon(["M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z","M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"]));
-    const caption = document.createElement("span");
+    eye.className = "secondary gift-reveal-button";
+    eye.append(svgIcon(["M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z","M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"]),"Presioná acá para ver quién te tocó");
+    const caption = document.createElement("div");
     caption.className = "secret-name";
-    caption.textContent = "Asignación oculta";
-    let hold = null;
-    function endHold() {
-      hold = null;
-      caption.textContent = "Asignación oculta";
-    }
-    async function startHold() {
-      if (hold) return;
-      const attempt = {};
-      hold = attempt;
+    caption.setAttribute("role","status");
+    eye.addEventListener("click",async () => {
+      closeReveal();
+      const user = currentUser;
+      let active = true;
+      let timer;
+      let rain;
+      closeReveal = () => {
+        active = false;
+        clearTimeout(timer);
+        rain?.remove();
+        caption.replaceChildren();
+        box.classList.remove("is-revealed");
+        eye.disabled = false;
+        eye.hidden = false;
+        closeReveal = () => {};
+      };
+      eye.disabled = true;
       caption.textContent = "Abriendo…";
       try {
-        const recipient = await readRecipient();
-        if (hold === attempt) caption.textContent = recipient ? "Te toca regalarle a " + recipient : "Asignación no disponible";
+        const recipient = await rpc("recipient",{p_event:eventId});
+        if (!active || currentUser !== user || !box.isConnected || box.closest("[hidden]")) {
+          if (active) closeReveal();
+          return;
+        }
+        if (!recipient?.name) throw new Error("Asignación no disponible");
+        const avatar = document.createElement(recipient.avatar ? "img" : "span");
+        avatar.className = "recipient-avatar";
+        if (recipient.avatar) {
+          avatar.src = recipient.avatar;
+          avatar.alt = "";
+        } else {
+          avatar.textContent = Array.from(recipient.name.trim())[0]?.toLocaleUpperCase("es-AR") || "♥";
+          avatar.setAttribute("aria-hidden","true");
+        }
+        const text = document.createElement("div");
+        const label = document.createElement("span");
+        label.textContent = "Te toca regalarle a";
+        const name = document.createElement("strong");
+        name.textContent = recipient.name;
+        text.append(label,name);
+        caption.replaceChildren(avatar,text);
+        box.classList.add("is-revealed");
+        eye.hidden = true;
+        rain = celebrate();
+        timer = setTimeout(() => closeReveal(),10000);
       } catch {
-        if (hold === attempt) caption.textContent = "No pudimos mostrar la asignación.";
+        if (!active) return;
+        closeReveal();
+        caption.textContent = "No pudimos mostrar la asignación. Volvé a intentar.";
       }
-    }
-    eye.addEventListener("pointerdown",event => {
-      if (event.button !== 0) return;
-      eye.setPointerCapture(event.pointerId);
-      startHold();
-    });
-    for (const type of ["pointerup","pointercancel","lostpointercapture","blur"]) eye.addEventListener(type,endHold);
-    eye.addEventListener("contextmenu",event => event.preventDefault());
-    eye.addEventListener("keydown", event => {
-      if (event.key !== " " && event.key !== "Enter") return;
-      event.preventDefault();
-      if (!event.repeat) startHold();
-    });
-    eye.addEventListener("keyup", event => {
-      if (event.key !== " " && event.key !== "Enter") return;
-      event.preventDefault();
-      endHold();
     });
     box.append(eye,caption);
     return box;
   }
+
+  window.addEventListener("hashchange",() => closeReveal());
+  document.addEventListener("visibilitychange",() => { if (document.hidden) closeReveal(); });
 
   function drawCard(event) {
     const card = document.createElement("li");
@@ -320,18 +360,22 @@ try {
     header.append(heading,share);
     const badges = document.createElement("ul");
     badges.className = "gift-card-status";
-    for (const [label,kind] of [
-      [event.open ? "Inscripción abierta" : "Inscripción cerrada", event.open ? "open" : "closed"],
-      [event.drawn ? "Sorteo realizado" : "Sorteo pendiente",event.drawn ? "done" : "pending"],
-      [event.gift && event.today ? until(event.gift,event.today) : "Fecha de entrega","date"]
+    for (const [label,kind,symbol] of [
+      [event.open ? "Inscripción abierta" : "Inscripción cerrada", event.open ? "open" : "closed",event.open ? "◷" : "⌑"],
+      [event.drawn ? "Sorteo realizado" : "Sorteo pendiente",event.drawn ? "done" : "pending",event.drawn ? "✓" : "↻"],
+      [event.gift && event.today ? until(event.gift,event.today) : "Fecha de entrega","date","✦"]
     ]) {
       const badge = document.createElement("li");
       badge.dataset.kind = kind;
-      badge.textContent = label;
+      const mark = document.createElement("span");
+      mark.className = "badge-icon";
+      mark.setAttribute("aria-hidden","true");
+      mark.textContent = symbol;
+      badge.append(mark,label);
       badges.append(badge);
     }
     card.append(header,badges);
-    if (event.has_recipient) card.append(revealControl(async () => (await rpc("get",{p_event:event.id})).recipient));
+    if (event.has_recipient) card.append(revealControl(event.id));
     return card;
   }
 
@@ -343,6 +387,7 @@ try {
     const version = JSON.stringify(events);
     if (version === listVersion) return;
     listVersion = version;
+    if (el("workspace").matches(":not([hidden])") || el("history").matches(":not([hidden])")) closeReveal();
     for (const [list, empty, historical] of [["mine","mine-empty",false],["past","history-empty",true]]) {
       const matching = events.filter(event => Boolean(event.historical) === historical);
       el(empty).hidden = matching.length !== 0;
@@ -538,6 +583,7 @@ try {
   function refreshSession(session) {
     const nextUser = session?.user?.id ?? null;
     if (nextUser !== currentUser || !nextUser) {
+      closeReveal();
       el("event").hidden = true;
       el("personal").textContent = "";
       el("pairs").replaceChildren();
