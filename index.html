@@ -62,7 +62,7 @@
 <dialog id="login-dialog" aria-labelledby="login-title">
 <div class="dialog-heading"><h2 id="login-title">Iniciar sesión</h2><button type="button" id="close-login" class="secondary" aria-label="Cerrar inicio de sesión">×</button></div>
 <form id="login-form" class="nested">
-<label for="login-email">Correo electrónico</label><input id="login-email" type="email" autocomplete="username" maxlength="254" required>
+<label for="login-username">Nombre de usuario</label><input id="login-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,29}" required>
 <label for="login-password">Contraseña</label><input id="login-password" type="password" autocomplete="current-password" required>
 <div id="repeat-password-field" hidden><label for="repeat-password">Repetí la contraseña</label><input id="repeat-password" type="password" autocomplete="new-password" disabled></div>
 <button type="button" id="google-login" class="secondary google-button">
@@ -145,7 +145,7 @@
 <h3 id="join-title"></h3>
 <label for="full-name">Nombre y apellido</label><input id="full-name" autocomplete="name" minlength="3" maxlength="120" required>
 <label for="phone">Celular</label><input id="phone" type="tel" autocomplete="tel" maxlength="35" required>
-<label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" maxlength="254" required>
+<div id="join-email-field"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" maxlength="254" required></div>
 <button id="join-submit">Inscribirme</button>
 </form>
 <button id="run" type="button" hidden><span class="ui-icon icon-draw" aria-hidden="true">↻</span>Hacer el sorteo</button>
@@ -156,5 +156,5 @@
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
 <footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad.</footer>
-<script type="module" src="./scripts/app.js?v=registro"></script>
+<script type="module" src="./scripts/app.js?v=usuarios"></script>
 </html>
