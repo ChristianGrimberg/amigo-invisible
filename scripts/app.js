@@ -1,0 +1,436 @@
+const el = id => document.getElementById(id);
+const slides = [
+  ["Amigo invisible", "Un regalo sorpresa para celebrar la amistad.", "gifts", ""],
+  ["Armá el sorteo", "Elegí la fecha, compartí el enlace y juntá a tu grupo. ¡Que empiece el juego!", "draw", "↻"],
+  ["El secreto queda entre ustedes", "Cada persona ve únicamente a quién le toca regalar hasta el día de la entrega.", "secret", ""],
+  ["Llegó el día del regalo", "Abran los regalos y descubran en grupo quién le regaló a quién.", "party", "✦"]
+];
+let slideIndex = 0;
+const slideButtons = [...document.querySelectorAll("[data-slide]")];
+function showSlide(index) {
+  slideIndex = (index + slides.length) % slides.length;
+  const [title, description, scene, icon] = slides[slideIndex];
+  el("hero-title").textContent = title;
+  el("hero-description").textContent = description;
+  el("hero-scene").dataset.scene = scene;
+  el("scene-object").textContent = icon;
+  slideButtons.forEach((button,i) => {
+    if (i === slideIndex) button.setAttribute("aria-current","true");
+    else button.removeAttribute("aria-current");
+  });
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    for (const item of [el("hero-copy"),el("hero-scene")]) {
+      item.getAnimations().forEach(animation => animation.cancel());
+      item.animate([{opacity:.35,transform:"translateY(6px)"},{opacity:1,transform:"translateY(0)"}],
+        {duration:230,easing:"ease-out"});
+    }
+  }
+}
+el("hero-prev").addEventListener("click",() => showSlide(slideIndex-1));
+el("hero-next").addEventListener("click",() => showSlide(slideIndex+1));
+slideButtons.forEach(button => button.addEventListener("click",() => showSlide(Number(button.dataset.slide))));
+const drawMenu = el("draw-menu");
+drawMenu.querySelector("nav").addEventListener("click",event => {
+  const link = event.target.closest("a");
+  if (!link) return;
+  drawMenu.open = false;
+  const target = link.hash;
+  el("history").hidden = target !== "#history";
+  el("workspace").hidden = target === "#history";
+  if (target === "#create-panel") el("create-panel").open = true;
+  const focus = target === "#history" ? el("history-title") :
+    target === "#workspace" ? el("mine-title") : el("title");
+  focus.focus({preventScroll:true});
+});
+const root = new URL("./", location.href);
+const params = new URLSearchParams(location.search);
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const invitation = params.get("sorteo");
+const eventLink = id => new URL("?sorteo=" + id, root).href;
+const dateFmt = new Intl.DateTimeFormat("es-AR", {dateStyle:"medium", timeZone:"UTC"});
+const ms = 86400000;
+const dateTime = date => Date.parse(date + "T00:00:00Z");
+const displayDate = date => dateFmt.format(dateTime(date));
+const localDate = () => new Intl.DateTimeFormat("sv-SE", {
+  timeZone:"America/Argentina/Buenos_Aires", year:"numeric", month:"2-digit", day:"2-digit"
+}).format();
+const daysBetween = (date,today) => Math.round((dateTime(date)-dateTime(today))/ms);
+const until = (date,today) => {
+  const days = daysBetween(date,today);
+  if (days < 0) return displayDate(date) + " · Fecha cumplida";
+  if (days === 0) return displayDate(date) + " · Hoy";
+  return displayDate(date) + (days === 1 ? " · Falta 1 día" : " · Faltan " + days + " días");
+};
+
+function profileFeedback(message) {
+  el("profile-message").textContent = message;
+  el("profile-message").hidden = !message;
+}
+const accountMenu = el("account-menu");
+document.addEventListener("click", event => {
+  for (const menu of [accountMenu,drawMenu]) {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  }
+});
+for (const menu of [accountMenu,drawMenu]) menu.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || !menu.open) return;
+  event.preventDefault();
+  menu.open = false;
+  menu.querySelector("summary").focus();
+});
+
+function feedback(message) {
+  el("message").textContent = message;
+  el("feedback").hidden = !message;
+}
+function closingDate() {
+  const before = Number(el("before").value);
+  const gift = dateTime(el("gift").value);
+  if (!Number.isInteger(before) || before < 1 || before > 3650 || !Number.isFinite(gift)) return "";
+  return new Date(gift - before * ms).toISOString().slice(0,10);
+}
+function preview() {
+  const close = closingDate();
+  el("cap-field").hidden = el("mode").value !== "fixed";
+  el("date-preview").textContent = close ? "Cierre: " + until(close,localDate()) : "";
+}
+el("create").addEventListener("input",preview);
+
+let current = uuid.test(invitation ?? "") ? invitation : null;
+let signedIn = false;
+let currentUser = null;
+let manual = false;
+let shown = null;
+const status = el("auth-status");
+try {
+  const {createClient} = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm");
+  const client = createClient(
+    "https://ewrxopsjixniosjvcgfq.supabase.co",
+    "sb_publishable_iBBxPPbtefnKDi8J49tjkA_VjSrMiSN",
+    { auth: { flowType: "pkce", detectSessionInUrl: true } }
+  );
+  const rpc = async (name,args) => {
+    const {data,error} = await client.rpc("amigo_" + name,args);
+    if (error) throw error;
+    return data;
+  };
+
+  function render(event) {
+    shown = event;
+    el("event").hidden = false;
+    el("event-title").textContent = event.title;
+    el("close-status").textContent = until(event.close,event.today);
+    el("gift-status").textContent = until(event.gift,event.today);
+    const pending = daysBetween(event.close,event.today);
+    el("draw-status").textContent = event.drawn ? "Realizado" :
+      pending > 0 ? until(event.close,event.today) :
+      event.total < 2 ? "Pendiente · se requieren dos personas" : "Pendiente de realizar";
+    const count = event.capacity ? event.total + " de " + event.capacity : String(event.total);
+    el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
+      (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
+    el("share").hidden = !event.owner;
+    el("invite").value = eventLink(current);
+    el("run").hidden = !event.can_draw;
+    const nextManual = Boolean(event.can_add);
+    if (manual !== nextManual) el("join").reset();
+    manual = nextManual;
+    el("join").hidden = !(manual || (event.open && !event.joined && event.email));
+    el("join-title").textContent = manual ? "Sumar una persona" : "Inscribirme";
+    el("join-submit").textContent = manual ? "Sumar al sorteo" : "Confirmar inscripción";
+    el("email").readOnly = !manual;
+    if (!manual) el("email").value = event.email ?? "";
+    el("personal").hidden = !event.recipient;
+    el("personal").textContent = event.recipient ? "Te toca regalarle a " + event.recipient + "." : "";
+    el("all").hidden = !event.pairs;
+    el("pairs").replaceChildren(...(event.pairs ?? []).map(([giver,receiver]) => {
+      const li = document.createElement("li");
+      li.textContent = giver + " → " + receiver;
+      return li;
+    }));
+  }
+
+  async function loadEvent() {
+    const id = current;
+    const user = currentUser;
+    if (!signedIn || !id) return;
+    const event = await rpc("get",{p_event:id});
+    if (signedIn && current === id && currentUser === user) render(event);
+  }
+  async function loadMine() {
+    const user = currentUser;
+    const events = await rpc("list");
+    if (!signedIn || currentUser !== user) return;
+    for (const [list, empty, historical] of [["mine","mine-empty",false],["past","history-empty",true]]) {
+      const matching = events.filter(event => Boolean(event.historical) === historical);
+      el(empty).hidden = matching.length !== 0;
+      el(list).replaceChildren(...matching.map(event => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = eventLink(event.id);
+      a.textContent = historical && event.gift ? event.title + " · " + displayDate(event.gift) : event.title;
+      li.append(a);
+      return li;
+      }));
+    }
+  }
+  function errorText(error) {
+    if (error.code === "PGRST202") return "El servicio de sorteos todavía no está configurado.";
+    if (error.code === "23514" || error.code === "23502") return "Revisá los datos del formulario.";
+    return error.code === "P0001" || !error.code && error instanceof Error
+      ? error.message : "No pudimos completar la operación. Volvé a intentar.";
+  }
+  async function action(button, work) {
+    if (button.disabled) return;
+    button.disabled = true;
+    const report = button.id === "google-login" ? message => {
+      if (message) status.textContent = message;
+    } : accountMenu.contains(button) ? profileFeedback : feedback;
+    report("");
+    try { await work(); } catch (error) { report(errorText(error)); }
+    finally { button.disabled = false; }
+  }
+
+  el("create").addEventListener("submit",event => {
+    event.preventDefault();
+    action(event.submitter,async () => {
+      const close = closingDate();
+      const fixed = el("mode").value === "fixed";
+      const capacity = Number(el("cap").value);
+      if (!close || close <= localDate()) throw new Error("Elegí un cierre posterior a hoy.");
+      if (fixed && (!Number.isInteger(capacity) || capacity < 2 || capacity > 50)) {
+        throw new Error("Ingresá un cupo de 2 a 50 personas.");
+      }
+      const id = await rpc("create",{
+        p_title:el("title").value, p_gift:el("gift").value, p_close:close,
+        p_capacity:fixed ? capacity : null
+      });
+      location.assign(eventLink(id));
+    });
+  });
+  el("join").addEventListener("submit",event => {
+    event.preventDefault();
+    action(event.submitter,async () => {
+      await rpc("join",{p_event:current,p_name:el("full-name").value,
+        p_phone:el("phone").value,p_email:el("email").value,p_manual:manual});
+      el("join").reset();
+      feedback(manual ? "Persona agregada." : "Inscripción confirmada.");
+      await Promise.all([loadEvent(),loadMine()]);
+    });
+  });
+  el("run").addEventListener("click",() => {
+    if (!shown?.can_draw || !confirm("¿Hacer el sorteo con las personas inscriptas?")) return;
+    action(el("run"),async () => {
+      await rpc("draw",{p_event:current});
+      await loadEvent();
+      feedback("Sorteo realizado.");
+    });
+  });
+  el("copy").addEventListener("click",async () => {
+    try { await navigator.clipboard.writeText(el("invite").value); feedback("Enlace copiado."); }
+    catch { el("invite").focus(); el("invite").select(); feedback("Enlace seleccionado para copiar."); }
+  });
+
+  const pendingKey = "amigo-invitation";
+  const oauthError = params.has("error") || new URLSearchParams(location.hash.slice(1)).has("error");
+  const {data,error} = await client.auth.getSession();
+  if (params.has("code") || oauthError) {
+    const pending = sessionStorage.getItem(pendingKey);
+    if (uuid.test(pending ?? "")) current = pending;
+    history.replaceState(null,"",current ? eventLink(current) : root.href);
+    sessionStorage.removeItem(pendingKey);
+  }
+
+  let profile = null;
+  let inactivityTimer;
+  let activityKey;
+  let lastWrite = 0;
+  const idleMs = 30 * 60 * 1000;
+
+  function renderProfile(user, saved) {
+    const googleName = user.user_metadata?.full_name || user.user_metadata?.name;
+    const display = saved?.display_name || googleName || user.email || "Mi cuenta";
+    el("profile-name").textContent = display;
+    el("profile-email").textContent = user.email || "";
+    el("profile-display").value = display.slice(0,100);
+    const picture = el("avatar-picture");
+    picture.hidden = !saved?.avatar;
+    if (saved?.avatar) picture.src = saved.avatar;
+    else picture.removeAttribute("src");
+    el("avatar-initial").hidden = Boolean(saved?.avatar);
+    el("avatar-initial").textContent = Array.from(display.trim())[0]?.toLocaleUpperCase("es-AR") || "?";
+    const headerAvatar = el("header-avatar");
+    headerAvatar.hidden = picture.hidden;
+    if (saved?.avatar) headerAvatar.src = saved.avatar;
+    else headerAvatar.removeAttribute("src");
+    el("header-initial").hidden = !picture.hidden;
+    el("header-initial").textContent = el("avatar-initial").textContent;
+  }
+
+  async function loadProfile(user) {
+    const {data,error} = await client.from("amigo_profiles").select("display_name,avatar")
+      .eq("user_id",user.id).maybeSingle();
+    if (currentUser !== user.id) return;
+    if (error) throw error;
+    profile = data;
+    renderProfile(user,profile);
+  }
+
+  async function avatarData(file) {
+    if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 5*1024*1024) {
+      throw new Error("Elegí una imagen JPG, PNG o WebP de hasta 5 MB.");
+    }
+    const image = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 144;
+      const edge = Math.min(image.width,image.height);
+      canvas.getContext("2d").drawImage(image,(image.width-edge)/2,(image.height-edge)/2,edge,edge,0,0,144,144);
+      const data = canvas.toDataURL("image/webp",.75);
+      if (!data.startsWith("data:image/webp;base64,") || data.length > 45000) {
+        throw new Error("No pudimos preparar el avatar. Probá con otra imagen.");
+      }
+      return data;
+    } finally { image.close(); }
+  }
+
+  async function saveProfile(removeAvatar) {
+    const {data:{user},error} = await client.auth.getUser();
+    if (error || !user || user.id !== currentUser) throw new Error("Volvé a iniciar sesión.");
+    const displayName = el("profile-display").value.trim();
+    if (!displayName) throw new Error("Ingresá un nombre para mostrar.");
+    const file = el("avatar-file").files[0];
+    const avatar = removeAvatar ? null : file ? await avatarData(file) : profile?.avatar ?? null;
+    const {error: writeError} = await client.from("amigo_profiles")
+      .upsert({user_id:user.id,display_name:displayName,avatar});
+    if (writeError) throw writeError;
+    if (currentUser !== user.id) return;
+    profile = {display_name:displayName,avatar};
+    el("avatar-file").value = "";
+    renderProfile(user,profile);
+    profileFeedback("Perfil guardado.");
+  }
+
+  function checkIdle() {
+    clearTimeout(inactivityTimer);
+    if (!signedIn || !activityKey) return false;
+    const remaining = idleMs - (Date.now() - Number(localStorage.getItem(activityKey)));
+    if (remaining <= 0) {
+      localStorage.removeItem(activityKey);
+      refreshSession(null);
+      status.textContent = "Sesión cerrada por inactividad.";
+      client.auth.signOut({scope:"local"}).catch(() => {});
+      return false;
+    }
+    inactivityTimer = setTimeout(checkIdle,remaining + 20);
+    return true;
+  }
+  function noteActivity(event) {
+    if (!event.isTrusted || document.hidden || !checkIdle()) return;
+    const now = Date.now();
+    if (now - lastWrite < 1000) return;
+    lastWrite = now;
+    localStorage.setItem(activityKey,String(now));
+    checkIdle();
+  }
+  for (const event of ["pointerdown","keydown","input","scroll"]) {
+    window.addEventListener(event,noteActivity,{passive:true,capture:true});
+  }
+  window.addEventListener("storage",event => { if (event.key === activityKey) checkIdle(); });
+  document.addEventListener("visibilitychange",() => { if (!document.hidden) checkIdle(); });
+
+  el("profile-form").addEventListener("submit",event => {
+    event.preventDefault();
+    action(event.submitter,() => saveProfile(false));
+  });
+  el("avatar-remove").addEventListener("click",() => action(el("avatar-remove"),() => saveProfile(true)));
+  el("delete-confirm").addEventListener("input",() => {
+    el("delete-account").disabled = el("delete-confirm").value.trim() !== "ELIMINAR";
+  });
+  el("delete-account").addEventListener("click",() => action(el("delete-account"),async () => {
+    if (el("delete-confirm").value.trim() !== "ELIMINAR") return;
+    await rpc("delete_account");
+    if (activityKey) localStorage.removeItem(activityKey);
+    refreshSession(null);
+    await client.auth.signOut({scope:"local"});
+    location.replace(root.href);
+  }));
+
+  function refreshSession(session) {
+    const nextUser = session?.user?.id ?? null;
+    if (nextUser !== currentUser || !nextUser) {
+      el("event").hidden = true;
+      el("personal").textContent = "";
+      el("pairs").replaceChildren();
+      el("mine").replaceChildren();
+      el("past").replaceChildren();
+      drawMenu.open = false;
+      accountMenu.open = false;
+      el("join").reset();
+      shown = null;
+      feedback("");
+    }
+    if (nextUser !== currentUser) {
+      clearTimeout(inactivityTimer);
+      profile = null;
+      profileFeedback("");
+      el("profile-form").reset();
+      el("profile-details").open = false;
+      el("account-delete").open = false;
+      el("delete-confirm").value = "";
+      el("delete-account").disabled = true;
+      el("profile-email").textContent = "";
+      el("profile-name").textContent = "";
+      el("avatar-picture").removeAttribute("src");
+      activityKey = nextUser ? "amigo-idle-" + nextUser : null;
+      lastWrite = 0;
+      if (activityKey && (params.has("code") || localStorage.getItem(activityKey) === null)) {
+        localStorage.setItem(activityKey,String(Date.now()));
+      }
+    }
+    currentUser = nextUser;
+    signedIn = Boolean(session);
+    drawMenu.hidden = !signedIn;
+    accountMenu.hidden = !signedIn;
+    el("history").hidden = !signedIn || location.hash !== "#history";
+    el("workspace").hidden = !signedIn || !el("history").hidden;
+    el("profile").hidden = !signedIn;
+    if (signedIn && !checkIdle()) return;
+    if (session) {
+      renderProfile(session.user,null);
+      setTimeout(() => loadProfile(session.user).catch(problem => feedback(errorText(problem))),0);
+    }
+    el("google-login").hidden = signedIn;
+    el("google-logout").hidden = !signedIn;
+    status.textContent = signedIn ? "" :
+      oauthError || error ? "No se pudo completar el acceso. Volvé a intentar." :
+      current ? "Iniciá sesión para ver la invitación e inscribirte." : "Iniciá sesión para organizar un sorteo.";
+    if (signedIn) setTimeout(() => {
+      if (!signedIn) return;
+      Promise.all([loadMine(),loadEvent()]).catch(problem => feedback(errorText(problem)));
+    },0);
+  }
+  refreshSession(data.session);
+  client.auth.onAuthStateChange((event,session) => {
+    if (event !== "INITIAL_SESSION" && (session?.user?.id ?? null) !== currentUser) refreshSession(session);
+  });
+
+  el("google-login").addEventListener("click",() => action(el("google-login"),async () => {
+    if (current) sessionStorage.setItem(pendingKey,current);
+    else sessionStorage.removeItem(pendingKey);
+    const {error: signInError} = await client.auth.signInWithOAuth({
+      provider:"google",options:{redirectTo:root.href}
+    });
+    if (signInError) throw signInError;
+  }));
+  el("google-logout").addEventListener("click",() => action(el("google-logout"),async () => {
+    const key = activityKey;
+    const {error: signOutError} = await client.auth.signOut({scope:"local"});
+    if (signOutError) throw signOutError;
+    if (key) localStorage.removeItem(key);
+  }));
+  setInterval(() => {
+    if (signedIn && current && !document.hidden) loadEvent().catch(() => {});
+  },30000);
+} catch {
+  status.textContent = "El inicio de sesión no está disponible en este momento.";
+}
