@@ -62,7 +62,7 @@ function actorBadge(name,avatar) {
 }
 
 const numberFormat = new Intl.NumberFormat("es-AR",{maximumFractionDigits:1});
-function databaseCard(row,refresh,markEditorOpened,maintenanceOpen,compact) {
+function databaseCard(row,refresh,compact) {
   const used = numberFormat.format(row.used_bytes / 1000000);
   const limit = numberFormat.format(row.limit_bytes / 1000000);
   const percent = 100 * row.used_bytes / row.limit_bytes;
@@ -79,32 +79,13 @@ function databaseCard(row,refresh,markEditorOpened,maintenanceOpen,compact) {
     refreshButton.disabled = true;
     refresh();
   });
-  const maintenance = build("details");
-  maintenance.className = "database-maintenance";
-  maintenance.open = maintenanceOpen;
-  maintenance.append(
-    build("summary","Mantenimiento: VACUUM FULL"),
-    build("p","PostgreSQL ejecuta autovacuum para reutilizar espacio. VACUUM FULL puede devolver espacio al disco después de borrar muchos datos. Bloquea la tabla y necesita espacio temporal."),
-    build("p","Ejecutá la compactación durante una ventana de mantenimiento. Se omiten las tablas bloqueadas o fuera de los permisos del servidor.")
-  );
-  const editor = build("a","Abrir editor SQL de Supabase");
-  editor.href = "https://supabase.com/dashboard/project/ewrxopsjixniosjvcgfq/sql/new";
-  editor.target = "_blank";
-  editor.rel = "noopener noreferrer";
-  editor.addEventListener("click",markEditorOpened);
-  editor.addEventListener("auxclick",markEditorOpened);
-  const guide = build("a","Ver guía de mantenimiento");
-  guide.href = "https://supabase.com/docs/guides/platform/database-size#vacuum-operations";
-  guide.target = "_blank";
-  guide.rel = "noopener noreferrer";
-  const links = build("p");
-  links.className = "database-maintenance-links";
-  links.append(editor,guide);
   const compactButton = build("button","Ejecutar VACUUM FULL");
   compactButton.type = "button";
   compactButton.addEventListener("click",() => compact(compactButton));
-  maintenance.append(compactButton,links);
-  item.append(refreshButton,maintenance);
+  const actions = build("div");
+  actions.className = "database-actions";
+  actions.append(compactButton,refreshButton);
+  item.append(actions);
   return item;
 }
 
@@ -127,16 +108,6 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
   const kind = get("admin-view");
   const eventPicker = get("support-event");
   let eventsVersion = "";
-  let editorOpened = false;
-
-  function refreshOnReturn() {
-    if (!editorOpened || document.hidden || get("admin").hidden || kind.value !== "database") return;
-    editorOpened = false;
-    load("admin");
-  }
-
-  window.addEventListener("focus",refreshOnReturn);
-  document.addEventListener("visibilitychange",refreshOnReturn);
 
   async function load(page) {
     const revision = ++revisions[page];
@@ -190,8 +161,6 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       return item;
     }
     if (view === "database") return databaseCard(row,() => load("admin"),
-      () => { editorOpened = true; },
-      Boolean(get("admin-results").querySelector(".database-maintenance[open]")),
       button => {
         if (!confirm("¿Ejecutar VACUUM FULL en la base de datos? Las tablas procesadas se bloquearán temporalmente.")) return;
         action(button,async () => {
@@ -325,7 +294,6 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       }
       get("support-form").reset();
       kind.value = "support";
-      editorOpened = false;
       eventPicker.replaceChildren(new Option("Consulta general",""));
       eventsVersion = "";
     }
