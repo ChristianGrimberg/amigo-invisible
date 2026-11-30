@@ -245,6 +245,11 @@ try {
       const cell = document.createElement("td");
       rows.at(-1).append(cell);
       if (date.slice(0,7) !== calendarMonth) continue;
+      if (date >= event.close && date <= event.gift) {
+        cell.className = "calendar-in-range";
+        if (date === event.close) cell.classList.add("calendar-range-start");
+        if (date === event.gift) cell.classList.add("calendar-range-end");
+      }
       const number = document.createElement("time");
       number.dateTime = date;
       number.textContent = day.getUTCDate();

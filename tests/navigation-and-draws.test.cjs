@@ -158,7 +158,7 @@ test("el calendario alinea las semanas de lunes a domingo y marca los hitos", ()
     el: id => nodes[id],
     shown: event,
     document: {createElement() {
-      return Object.assign(node(), {append(...items) { this.children.push(...items); }});
+      return Object.assign(node(), {classList: new Set(), append(...items) { this.children.push(...items); }});
     }}
   };
   runInNewContext([
@@ -172,10 +172,16 @@ test("el calendario alinea las semanas de lunes a domingo y marca los hitos", ()
   assert.equal(rows()[0].children[6].children[0].dateTime,"2026-11-01");
   assert.ok(rows().every(row => row.children.length === 7));
   const today = day(event.today);
+  assert.equal(day("2026-11-28").className,undefined);
+  assert.equal(today.className,"calendar-in-range");
+  assert.ok(today.classList.has("calendar-range-start"));
   assert.equal(today.children[0].attributes.get("aria-current"),"date");
   assert.deepEqual(today.children.slice(1).map(marker => marker.title),["Cierre de inscripción","Sorteo realizado"]);
   nodes["calendar-next"].click();
   assert.equal(nodes["calendar-month"].textContent,"Diciembre 2026");
+  assert.equal(day("2026-12-01").className,"calendar-in-range");
+  assert.ok(day(event.gift).classList.has("calendar-range-end"));
+  assert.equal(day("2026-12-26").className,undefined);
   assert.equal(day(event.gift).children[1].title,"Entrega del regalo");
   nodes["calendar-prev"].click();
   assert.equal(day(event.today).children.length,3);
