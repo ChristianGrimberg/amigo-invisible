@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.1.1">
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
-<link rel="stylesheet" href="./styles/event.css?v=1.2.4">
+<link rel="stylesheet" href="./styles/event.css?v=1.2.5">
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
@@ -138,6 +138,20 @@
 <h2 id="event-title"></h2>
 <span id="event-historical" class="event-history" hidden>Histórico</span>
 </div>
+<div id="share" hidden>
+<label for="invite">Enlace de invitación</label>
+<div class="invite-row">
+<input id="invite" readonly>
+<button id="copy" type="button" aria-label="Copiar enlace" title="Copiar enlace"><span class="ui-icon" aria-hidden="true">⧉</span></button>
+</div>
+</div>
+<div id="personal" hidden></div>
+<p id="enrollment"></p>
+<details id="participants" hidden>
+<summary id="participants-title">Participantes</summary>
+<p id="participants-empty" hidden>Todavía no hay personas inscriptas.</p>
+<ul id="participants-list"></ul>
+</details>
 <section class="event-calendar" aria-labelledby="calendar-title">
 <h3 id="calendar-title">Calendario del sorteo</h3>
 <div class="calendar-nav">
@@ -156,19 +170,6 @@
 <div><dt><span class="ui-icon icon-gift" aria-hidden="true">✦</span>Entrega del regalo</dt><dd id="gift-status"></dd></div>
 </dl>
 </section>
-<p id="enrollment"></p>
-<details id="participants" hidden>
-<summary id="participants-title">Participantes</summary>
-<p id="participants-empty" hidden>Todavía no hay personas inscriptas.</p>
-<ul id="participants-list"></ul>
-</details>
-<div id="share" hidden>
-<label for="invite">Enlace de invitación</label>
-<div class="invite-row">
-<input id="invite" readonly>
-<button id="copy" type="button" aria-label="Copiar enlace" title="Copiar enlace"><span class="ui-icon" aria-hidden="true">⧉</span></button>
-</div>
-</div>
 <form id="join" class="nested" hidden>
 <h3 id="join-title"></h3>
 <label for="full-name">Nombre y apellido</label><input id="full-name" autocomplete="name" minlength="3" maxlength="120" required>
@@ -177,7 +178,6 @@
 <button id="join-submit">Inscribirme</button>
 </form>
 <button id="run" type="button" hidden><span class="ui-icon icon-draw" aria-hidden="true">↻</span>Hacer el sorteo</button>
-<div id="personal" hidden></div>
 <div id="all" hidden><h3>Quién le regaló a quién</h3><ul id="pairs"></ul></div>
 </section>
 <section id="support" hidden aria-labelledby="support-title">
@@ -202,6 +202,6 @@
 <section id="feedback" hidden aria-label="Estado"><p id="message" role="status"></p></section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <span id="site-version">v1.2.4</span></footer>
-<script type="module" src="./scripts/app.js?v=1.2.4"></script>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <span id="site-version">v1.2.5</span></footer>
+<script type="module" src="./scripts/app.js?v=1.2.5"></script>
 </html>

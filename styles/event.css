@@ -90,3 +90,5 @@
 .calendar-grid td.calendar-range-end { border-radius: .2rem .55rem .55rem .2rem; }
 #calendar-range-label { display: flex; gap: .45rem; align-items: center; font-size: .8rem; margin: .45rem 0; }
 #calendar-range-label > span { width: .85rem; height: .85rem; flex: none; background: #c4e4fa; border-radius: .2rem; }
+
+#event #personal:not([hidden]) { margin-top: .75rem; }

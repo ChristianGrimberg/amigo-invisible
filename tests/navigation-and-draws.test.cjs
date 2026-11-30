@@ -224,6 +224,11 @@ test("la lista usa el avatar guardado, ofrece iniciales y limpia los datos al oc
   runInNewContext(between('  function renderParticipants(event)','  function render(event)') +
     "\nthis.render = renderParticipants;",ctx);
   ctx.render({participant_profiles:[{name:"Ana Pérez",avatar:"data:image/webp;base64,AA=="},{name:"Érica Gómez"}]});
+  assert.equal(nodes.participants.open,true);
+  nodes.participants.open = false;
+  ctx.render({participants:["Ana Pérez","Érica Gómez"]});
+  assert.equal(nodes.participants.open,false);
+  ctx.render({participant_profiles:[{name:"Ana Pérez",avatar:"data:image/webp;base64,AA=="},{name:"Érica Gómez"}]});
   const [first,second] = nodes["participants-list"].children;
   assert.equal(first.children[0].tag,"img");
   assert.equal(first.children[1].textContent,"Ana Pérez");
@@ -231,4 +236,13 @@ test("la lista usa el avatar guardado, ofrece iniciales y limpia los datos al oc
   ctx.render({participants:null,participant_profiles:null});
   assert.equal(nodes.participants.hidden,true);
   assert.equal(nodes["participants-list"].children.length,0);
+  ctx.render({participants:Array(11).fill("Ana Pérez")});
+  assert.equal(nodes.participants.open,false);
+  ctx.render({participants:null});
+  ctx.render({participants:Array(10).fill("Ana Pérez")});
+  assert.equal(nodes.participants.open,true);
+});
+
+test("el detalle muestra las acciones y los participantes arriba del calendario", () => {
+  assert.match(html, /id="event-title"[\s\S]*?id="share"[\s\S]*?id="personal"[\s\S]*?id="participants"[\s\S]*?class="event-calendar"/);
 });

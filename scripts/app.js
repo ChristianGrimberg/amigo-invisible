@@ -288,7 +288,9 @@ try {
 
   function renderParticipants(event) {
     const participants = event.participant_profiles ?? event.participants?.map(name => ({name}));
-    el("participants").hidden = !Array.isArray(participants);
+    const list = el("participants");
+    if (list.hidden && Array.isArray(participants)) list.open = participants.length <= 10;
+    list.hidden = !Array.isArray(participants);
     el("participants-title").textContent = "Participantes" + (participants ? " (" + participants.length + ")" : "");
     el("participants-empty").hidden = participants?.length !== 0;
     el("participants-list").replaceChildren(...(participants ?? []).map(({name,avatar}) => {
