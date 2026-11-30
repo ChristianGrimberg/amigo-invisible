@@ -62,7 +62,7 @@ function actorBadge(name,avatar) {
 }
 
 const numberFormat = new Intl.NumberFormat("es-AR",{maximumFractionDigits:1});
-function databaseCard(row) {
+function databaseCard(row,refresh) {
   const used = numberFormat.format(row.used_bytes / 1000000);
   const limit = numberFormat.format(row.limit_bytes / 1000000);
   const percent = 100 * row.used_bytes / row.limit_bytes;
@@ -72,6 +72,33 @@ function databaseCard(row) {
   meter.value = Math.min(percent,100);
   meter.setAttribute("aria-label","Espacio usado de la base de datos");
   item.append(meter,build("p",numberFormat.format(percent)+" % de la cuota de la base de datos"));
+  const refreshButton = build("button","Actualizar medición");
+  refreshButton.type = "button";
+  refreshButton.className = "secondary";
+  refreshButton.addEventListener("click",() => {
+    refreshButton.disabled = true;
+    refresh();
+  });
+  const maintenance = build("details");
+  maintenance.className = "database-maintenance";
+  maintenance.append(
+    build("summary","Mantenimiento: VACUUM FULL"),
+    build("p","PostgreSQL ejecuta autovacuum para reutilizar espacio. VACUUM FULL puede devolver espacio al disco después de borrar muchos datos. Bloquea la tabla y necesita espacio temporal."),
+    build("p","Primero identificá las tablas que vale la pena compactar. Ejecutá el mantenimiento sobre esas tablas desde Supabase durante una ventana de mantenimiento.")
+  );
+  const editor = build("a","Abrir editor SQL de Supabase");
+  editor.href = "https://supabase.com/dashboard/project/ewrxopsjixniosjvcgfq/sql/new";
+  editor.target = "_blank";
+  editor.rel = "noopener noreferrer";
+  const guide = build("a","Ver guía de mantenimiento");
+  guide.href = "https://supabase.com/docs/guides/platform/database-size#vacuum-operations";
+  guide.target = "_blank";
+  guide.rel = "noopener noreferrer";
+  const links = build("p");
+  links.className = "database-maintenance-links";
+  links.append(editor,guide);
+  maintenance.append(links);
+  item.append(refreshButton,maintenance);
   return item;
 }
 
@@ -101,6 +128,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
     const offset = offsets[page];
     const target = get(selectors[page]);
     target.setAttribute("aria-busy","true");
+    const paginated = page !== "admin" || view !== "database";
+    get(page+"-prev").hidden = get(page+"-next").hidden = !paginated;
     get(page+"-prev").disabled = get(page+"-next").disabled = true;
     try {
       const rows = page === "support" ? await rpc("support_mine",{p_offset:offset})
@@ -144,7 +173,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       item.append(form);
       return item;
     }
-    if (view === "database") return databaseCard(row);
+    if (view === "database") return databaseCard(row,() => load("admin"));
     if (view === "users") {
       const item = card(row.name || row.username || "Cuenta",
         [row.username,row.method,"Alta: "+stamp(row.created_at),"Último ingreso: "+stamp(row.last_sign_in_at)].filter(Boolean).join(" · "));
