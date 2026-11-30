@@ -8,10 +8,11 @@
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.1.1">
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
+<link rel="stylesheet" href="./styles/event.css?v=1.2.0">
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
-<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list" aria-hidden="true">☷</span>Mis sorteos invisibles</a><a href="#create-panel"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear un nuevo sorteo</a><a href="#history"><span class="ui-icon icon-history" aria-hidden="true">◷</span>Histórico</a><a id="admin-link" href="#admin" hidden><span class="ui-icon icon-admin" aria-hidden="true">⚙</span>Administración</a></nav>
+<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list" aria-hidden="true">☷</span>Mis sorteos</a><a href="#create-panel"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Nuevo sorteo</a><a href="#history"><span class="ui-icon icon-history" aria-hidden="true">◷</span>Histórico</a><a id="admin-link" href="#admin" hidden><span class="ui-icon icon-admin" aria-hidden="true">⚙</span>Administración</a></nav>
 </details>
 <a class="brand" href="./"><span class="brand-hug" aria-hidden="true"><span></span><span></span></span>Amigo invisible</a>
 </div>
@@ -134,16 +135,35 @@
 </section>
 <section id="event" hidden aria-labelledby="event-title">
 <h2 id="event-title"></h2>
-<dl class="dates">
+<section class="event-calendar" aria-labelledby="calendar-title">
+<h3 id="calendar-title">Calendario del sorteo</h3>
+<div class="calendar-nav">
+<button class="secondary" id="calendar-prev" type="button" aria-label="Mes anterior">‹</button>
+<span id="calendar-month" aria-live="polite"></span>
+<button class="secondary" id="calendar-next" type="button" aria-label="Mes siguiente">›</button>
+</div>
+<table class="calendar-grid" aria-labelledby="calendar-month">
+<thead><tr><th scope="col" abbr="Lunes">Lu</th><th scope="col" abbr="Martes">Ma</th><th scope="col" abbr="Miércoles">Mi</th><th scope="col" abbr="Jueves">Ju</th><th scope="col" abbr="Viernes">Vi</th><th scope="col" abbr="Sábado">Sá</th><th scope="col" abbr="Domingo">Do</th></tr></thead>
+<tbody id="calendar-days"></tbody>
+</table>
+<dl class="dates calendar-legend">
 <div><dt><span class="ui-icon icon-clock" aria-hidden="true">◷</span>Cierre de inscripción</dt><dd id="close-status"></dd></div>
 <div><dt><span class="ui-icon icon-draw" aria-hidden="true">↻</span>Sorteo</dt><dd id="draw-status"></dd></div>
 <div><dt><span class="ui-icon icon-gift" aria-hidden="true">✦</span>Entrega del regalo</dt><dd id="gift-status"></dd></div>
 </dl>
+</section>
 <p id="enrollment"></p>
+<details id="participants" hidden>
+<summary id="participants-title">Participantes</summary>
+<p id="participants-empty" hidden>Todavía no hay personas inscriptas.</p>
+<ul id="participants-list"></ul>
+</details>
 <div id="share" hidden>
 <label for="invite">Enlace de invitación</label>
+<div class="invite-row">
 <input id="invite" readonly>
-<button id="copy" type="button"><span class="ui-icon icon-copy" aria-hidden="true">⧉</span>Copiar enlace</button>
+<button id="copy" type="button" aria-label="Copiar enlace" title="Copiar enlace"><span class="ui-icon" aria-hidden="true">⧉</span></button>
+</div>
 </div>
 <form id="join" class="nested" hidden>
 <h3 id="join-title"></h3>
@@ -178,6 +198,6 @@
 <section id="feedback" hidden aria-label="Estado"><p id="message" role="status"></p></section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <span id="site-version">v1.1.3</span></footer>
-<script type="module" src="./scripts/app.js?v=1.1.3"></script>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <span id="site-version">v1.2.0</span></footer>
+<script type="module" src="./scripts/app.js?v=1.2.0"></script>
 </html>

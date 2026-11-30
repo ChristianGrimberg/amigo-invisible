@@ -212,20 +212,83 @@ try {
     return data;
   };
 
+  const calendarFormat = new Intl.DateTimeFormat("es-AR", {month:"long", year:"numeric", timeZone:"UTC"});
+  let calendarMonth = null;
+
+  function renderEventCalendar(event, step = 0) {
+    calendarMonth ??= (event.today < event.close ? event.close :
+      event.today > event.gift ? event.gift : event.today).slice(0,7);
+    const month = new Date(dateTime(calendarMonth + "-01"));
+    month.setUTCMonth(month.getUTCMonth() + step);
+    calendarMonth = month.toISOString().slice(0,7);
+    el("calendar-month").textContent = calendarFormat.format(month);
+
+    const milestones = [
+      [event.close,"◷","Cierre de inscripción","close"],
+      [event.draw_date ?? (event.drawn ? null : event.close),"↻",
+        event.drawn ? "Sorteo realizado" : "Primera fecha posible para sortear","draw"],
+      [event.gift,"✦","Entrega del regalo","gift"]
+    ];
+    const offset = (month.getUTCDay() + 6) % 7;
+    const rows = [];
+    for (let index = 0; ; index++) {
+      const day = new Date(month);
+      day.setUTCDate(index - offset + 1);
+      const date = day.toISOString().slice(0,10);
+      if (index % 7 === 0) {
+        if (date.slice(0,7) > calendarMonth) break;
+        rows.push(document.createElement("tr"));
+      }
+      const cell = document.createElement("td");
+      rows.at(-1).append(cell);
+      if (date.slice(0,7) !== calendarMonth) continue;
+      const number = document.createElement("time");
+      number.dateTime = date;
+      number.textContent = day.getUTCDate();
+      if (date === event.today) number.setAttribute("aria-current","date");
+      cell.append(number);
+      for (const [,icon,label,kind] of milestones.filter(([when]) => when === date)) {
+        const marker = document.createElement("span");
+        marker.className = "calendar-marker calendar-" + kind;
+        marker.title = label;
+        marker.setAttribute("role","img");
+        marker.setAttribute("aria-label",label);
+        marker.textContent = icon;
+        cell.append(marker);
+      }
+    }
+    el("calendar-days").replaceChildren(...rows);
+  }
+  for (const [id,step] of [["calendar-prev",-1],["calendar-next",1]]) {
+    el(id).addEventListener("click",() => {
+      if (shown) renderEventCalendar(shown,step);
+    });
+  }
+
   function render(event) {
     const previousRecipient = shown?.recipient;
+    renderEventCalendar(event);
     shown = event;
     showDrawView();
     el("event-title").textContent = event.title;
     el("close-status").textContent = until(event.close,event.today);
     el("gift-status").textContent = until(event.gift,event.today);
     const pending = daysBetween(event.close,event.today);
-    el("draw-status").textContent = event.drawn ? "Realizado" :
+    el("draw-status").textContent = event.drawn ? "Realizado" + (event.draw_date ? " · " + displayDate(event.draw_date) : "") :
       pending > 0 ? until(event.close,event.today) :
       event.total < 2 ? "Pendiente · se requieren dos personas" : "Pendiente de realizar";
     const count = event.capacity ? event.total + " de " + event.capacity : String(event.total);
     el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
       (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
+    const participants = event.participants;
+    el("participants").hidden = !Array.isArray(participants);
+    el("participants-title").textContent = "Participantes" + (participants ? " (" + participants.length + ")" : "");
+    el("participants-empty").hidden = participants?.length !== 0;
+    el("participants-list").replaceChildren(...(participants ?? []).map(name => {
+      const item = document.createElement("li");
+      item.textContent = name;
+      return item;
+    }));
     el("share").hidden = !event.owner;
     el("invite").value = eventLink(current);
     el("run").hidden = !event.can_draw;
@@ -259,7 +322,7 @@ try {
     const user = currentUser;
     if (!signedIn || !id) return;
     const request = ++eventRequest;
-    const event = await rpc("get",{p_event:id});
+    const event = await rpc("event_detail",{p_event:id});
     if (request === eventRequest && signedIn && current === id && currentUser === user) render(event);
   }
   const svgIcon = paths => {
@@ -631,6 +694,10 @@ try {
       el("event").hidden = true;
       el("personal").textContent = "";
       el("pairs").replaceChildren();
+      el("participants").hidden = true;
+      el("participants").open = false;
+      el("participants-list").replaceChildren();
+      calendarMonth = null;
       el("mine").replaceChildren();
       el("past").replaceChildren();
       listVersion = "";

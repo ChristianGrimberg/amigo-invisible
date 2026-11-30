@@ -125,7 +125,7 @@ test("volver a la pestaña reconsulta la lista y el detalle",async ()=>{
   assert.equal(calls.length,0);
   document.hidden=false;
   document.visibilitychange();
-  take("get").resolve({});
+  take("event_detail").resolve({});
   take("list").resolve([{id:"entrega",historical:true}]);
   await flush();
   assert.equal(nodes.past.children[0].id,"entrega");
@@ -147,4 +147,40 @@ test("una respuesta vieja no revierte el histórico ni pinta datos tras cerrar s
   take("list").resolve([{id:"dato-tardio",historical:true}]);
   await flush();
   assert.equal(nodes.past.children[0].id,"entrega");
+});
+
+test("el calendario alinea las semanas de lunes a domingo y marca los hitos", () => {
+  const nodes = Object.fromEntries(
+    ["calendar-month","calendar-days","calendar-prev","calendar-next"].map(id => [id,node()])
+  );
+  const event = {today:"2026-11-29", close:"2026-11-29", gift:"2026-12-25", drawn:true, draw_date:"2026-11-29"};
+  const ctx = {
+    el: id => nodes[id],
+    shown: event,
+    document: {createElement() {
+      return Object.assign(node(), {append(...items) { this.children.push(...items); }});
+    }}
+  };
+  runInNewContext([
+    between('const dateFmt =','const localDate ='),
+    between('  const calendarFormat =','  function render(event)'),
+    'renderEventCalendar(shown);'
+  ].join("\n"),ctx);
+  const rows = () => nodes["calendar-days"].children;
+  const day = date => rows().flatMap(row => row.children).find(cell => cell.children[0]?.dateTime === date);
+  assert.equal(rows()[0].children[6].children[0].dateTime,"2026-11-01");
+  assert.ok(rows().every(row => row.children.length === 7));
+  const today = day(event.today);
+  assert.equal(today.children[0].attributes.get("aria-current"),"date");
+  assert.deepEqual(today.children.slice(1).map(marker => marker.title),["Cierre de inscripción","Sorteo realizado"]);
+  nodes["calendar-next"].click();
+  assert.equal(day(event.gift).children[1].title,"Entrega del regalo");
+  nodes["calendar-prev"].click();
+  assert.equal(day(event.today).children.length,3);
+});
+
+test("el menú muestra las etiquetas nuevas y copiar tiene un nombre accesible", () => {
+  assert.match(html, /href="#workspace"[^>]*>[^]*?<\/span>Mis sorteos<\/a>/);
+  assert.match(html, /href="#create-panel"[^>]*>[^]*?<\/span>Nuevo sorteo<\/a>/);
+  assert.match(html, /id="invite" readonly>\s*<button id="copy"[^>]*aria-label="Copiar enlace"[^]*?<\/span><\/button>/);
 });
