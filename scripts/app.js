@@ -221,7 +221,10 @@ try {
     const month = new Date(dateTime(calendarMonth + "-01"));
     month.setUTCMonth(month.getUTCMonth() + step);
     calendarMonth = month.toISOString().slice(0,7);
-    el("calendar-month").textContent = calendarFormat.format(month);
+    const monthLabel = calendarFormat.formatToParts(month)
+      .filter(part => part.type === "month" || part.type === "year")
+      .map(part => part.value).join(" ");
+    el("calendar-month").textContent = monthLabel[0].toLocaleUpperCase("es-AR") + monthLabel.slice(1);
 
     const milestones = [
       [event.close,"◷","Cierre de inscripción","close"],

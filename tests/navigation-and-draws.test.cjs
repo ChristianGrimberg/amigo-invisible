@@ -166,6 +166,7 @@ test("el calendario alinea las semanas de lunes a domingo y marca los hitos", ()
     between('  const calendarFormat =','  function eventMilestoneStatuses(event)'),
     'renderEventCalendar(shown);'
   ].join("\n"),ctx);
+  assert.equal(nodes["calendar-month"].textContent,"Noviembre 2026");
   const rows = () => nodes["calendar-days"].children;
   const day = date => rows().flatMap(row => row.children).find(cell => cell.children[0]?.dateTime === date);
   assert.equal(rows()[0].children[6].children[0].dateTime,"2026-11-01");
@@ -174,6 +175,7 @@ test("el calendario alinea las semanas de lunes a domingo y marca los hitos", ()
   assert.equal(today.children[0].attributes.get("aria-current"),"date");
   assert.deepEqual(today.children.slice(1).map(marker => marker.title),["Cierre de inscripción","Sorteo realizado"]);
   nodes["calendar-next"].click();
+  assert.equal(nodes["calendar-month"].textContent,"Diciembre 2026");
   assert.equal(day(event.gift).children[1].title,"Entrega del regalo");
   nodes["calendar-prev"].click();
   assert.equal(day(event.today).children.length,3);

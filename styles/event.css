@@ -7,7 +7,7 @@
 .event-calendar h3 { margin: 0 0 .6rem; }
 .calendar-nav, .invite-row { display: flex; align-items: center; gap: .5rem; }
 .calendar-nav { justify-content: space-between; margin-bottom: .4rem; }
-#calendar-month { font-weight: 700; text-transform: capitalize; text-align: center; }
+#calendar-month { font-weight: 700; text-align: center; }
 .calendar-grid { width: 100%; table-layout: fixed; border-spacing: 2px; text-align: center; }
 .calendar-grid th { font-size: .8rem; }
 .calendar-grid td {
