@@ -47,14 +47,19 @@ let adminAllowed = false;
 let supportUI;
 let activeView;
 const drawMenu = el("draw-menu");
+const eventDialog = el("event");
+let eventFromList = false;
 function showDrawView() {
   const hash = location.hash;
   const routes = ["#history","#create-panel","#workspace","#support"];
   if (adminAllowed) routes.push("#admin");
-  const target = routes.includes(hash) ? hash : current ? "#event" : "#workspace";
-  for (const id of ["workspace","history","create-panel","event","support","admin"]) {
-    el(id).hidden = !signedIn || target !== "#" + id || (id === "event" && !shown);
+  const target = routes.includes(hash) ? hash : "#workspace";
+  for (const id of ["workspace","history","create-panel","support","admin"]) {
+    el(id).hidden = !signedIn || target !== "#" + id;
   }
+  const showEvent = signedIn && shown && (eventFromList || !routes.includes(hash));
+  if (showEvent && !eventDialog.open) eventDialog.showModal();
+  if (!showEvent && eventDialog.open) eventDialog.close();
   if (signedIn && target !== activeView) supportUI?.show(target);
   activeView = signedIn ? target : null;
   for (const link of viewLinks) {
@@ -70,6 +75,7 @@ const viewFocus = {
 let focusOnHash;
 
 function syncHashView() {
+  eventFromList = false;
   showDrawView();
   if (focusOnHash === location.hash && activeView === location.hash) {
     el(viewFocus[activeView]).focus();
@@ -150,6 +156,8 @@ for (const menu of [accountMenu,drawMenu]) menu.addEventListener("keydown", even
 function feedback(message) {
   el("message").textContent = message;
   el("feedback").hidden = !message;
+  el("event-feedback").textContent = eventDialog.open ? message : "";
+  el("event-feedback").hidden = !(eventDialog.open && message);
 }
 const shiftDate = (date,days) => new Date(dateTime(date) + days * ms).toISOString().slice(0,10);
 function validCreateDates(close,gift,today) {
@@ -396,7 +404,6 @@ try {
     const previousRecipient = shown?.recipient;
     renderEventCalendar(event);
     shown = event;
-    showDrawView();
     el("event-title").textContent = event.title;
     const statuses = eventMilestoneStatuses(event);
     el("close-status").textContent = statuses.close;
@@ -433,6 +440,7 @@ try {
       li.textContent = giver + " → " + receiver;
       return li;
     }));
+    showDrawView();
   }
 
   let eventRequest = 0;
@@ -448,7 +456,7 @@ try {
     const event = await rpc("event_detail",{p_event:eventId});
     if (request !== eventRequest || !signedIn || current !== id || currentUser !== user) return;
     current = eventId;
-    if (event.join_code) {
+    if (event.join_code && !eventFromList) {
       const url = new URL(eventLink(event.join_code));
       url.hash = location.hash;
       if (url.href !== location.href) history.replaceState(null,"",url.href);
@@ -484,7 +492,7 @@ try {
       piece.style.setProperty("--confetti-color",colors[i%colors.length]);
       rain.append(piece);
     }
-    document.body.append(rain);
+    (eventDialog.open ? eventDialog : document.body).append(rain);
     return rain;
   }
 
@@ -556,6 +564,27 @@ try {
   window.addEventListener("hashchange",() => closeReveal());
   document.addEventListener("visibilitychange",() => { if (document.hidden) closeReveal(); });
 
+  function dismissEvent() {
+    closeReveal();
+    if (!eventFromList) history.replaceState(null,"",new URL("#workspace",root));
+    eventFromList = false;
+    current = null;
+    shown = null;
+    calendarMonth = null;
+    eventRequest++;
+    el("participants").hidden = true;
+    el("join").reset();
+    manual = false;
+    feedback("");
+    showDrawView();
+  }
+
+  el("close-event").addEventListener("click",dismissEvent);
+  eventDialog.addEventListener("cancel",event => {
+    event.preventDefault();
+    dismissEvent();
+  });
+
   function drawCard(event) {
     const card = document.createElement("li");
     card.className = "gift-card";
@@ -564,6 +593,19 @@ try {
     link.href = eventLink(event.join_code ?? event.id);
     link.textContent = event.title;
     heading.append(link);
+    link.addEventListener("click",click => {
+      if (click.defaultPrevented || click.button !== 0 || click.metaKey || click.ctrlKey ||
+          click.shiftKey || click.altKey) return;
+      click.preventDefault();
+      closeReveal();
+      feedback("");
+      current = event.id;
+      shown = null;
+      calendarMonth = null;
+      el("participants").hidden = true;
+      eventFromList = true;
+      loadEvent().catch(problem => feedback(errorText(problem)));
+    });
 
     const share = document.createElement("button");
     share.type = "button";
@@ -870,7 +912,8 @@ try {
     const nextUser = session?.user?.id ?? null;
     if (nextUser !== currentUser || !nextUser) {
       closeReveal();
-      el("event").hidden = true;
+      if (eventDialog.open) eventDialog.close();
+      eventFromList = false;
       el("personal").textContent = "";
       el("pairs").replaceChildren();
       el("participants").hidden = true;

@@ -16,7 +16,10 @@ function between(start,end) {
 
 function node() {
   return {
-    hidden: true, children: [], attributes: new Map(),
+    hidden: true,
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+    children: [], attributes: new Map(),
     setAttribute(name,value) { this.attributes.set(name,value); },
     removeAttribute(name) { this.attributes.delete(name); },
     replaceChildren(...items) { this.children = items; },
@@ -288,4 +291,17 @@ test("el cierre debe ser posterior a hoy y anterior a la entrega", () => {
   assert.equal(ctx.valid("2026-12-01","2026-12-01","2026-11-29"),false);
   assert.equal(ctx.valid("2026-12-02","2026-12-01","2026-11-29"),false);
   assert.equal(ctx.valid("","2026-12-01","2026-11-29"),false);
+});
+
+test("el sorteo directo abre el detalle modal con Mis sorteos detrás", () => {
+  const {ctx,nodes,window} = fixture();
+  ctx.current = "2f214674-e609-4b38-907f-ae1b5e499686";
+  ctx.shown = {};
+  window.hashchange();
+  assert.equal(nodes.event.open,true);
+  assert.equal(nodes.workspace.hidden,false);
+  ctx.location.hash = "#history";
+  window.hashchange();
+  assert.equal(nodes.event.open,false);
+  assert.equal(nodes.history.hidden,false);
 });

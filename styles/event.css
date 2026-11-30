@@ -160,3 +160,21 @@
 #date-picker .calendar-day:not(:disabled):hover { background: #b1d8f7; }
 #date-picker .calendar-day[aria-pressed="true"] { background: #ffd478; color: #382609; }
 #date-picker .calendar-day:disabled { opacity: .4; }
+#event {
+  width: min(48rem, calc(100% - 1.25rem));
+  max-height: calc(100dvh - 1.25rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(.85rem, 3vw, 2rem);
+  border: 1px solid #bddcf5;
+  border-top: .24rem solid #4a95cb;
+  border-radius: 1.15rem;
+  box-shadow: 0 1rem 2.5rem #153e6933;
+  background: #f7fbff;
+  color: #142d52;
+}
+#event::backdrop { background: #152c5660; }
+#event .event-heading { align-items: center; margin-bottom: .85rem; }
+#event-title { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+#event #close-event { flex: none; margin: 0; }
+#event-feedback { margin-bottom: 0; }
