@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.1.1">
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
-<link rel="stylesheet" href="./styles/event.css?v=1.3.0">
+<link rel="stylesheet" href="./styles/event.css?v=1.3.1">
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
@@ -91,6 +91,19 @@
 <p id="join-code-message" role="status" hidden></p>
 </form>
 </dialog>
+<dialog id="date-picker" class="event-calendar" aria-labelledby="date-picker-title">
+<div class="dialog-heading"><h2 id="date-picker-title">Elegir fecha</h2><button id="date-picker-cancel" class="secondary" type="button" aria-label="Cerrar calendario">×</button></div>
+<div class="calendar-nav">
+<button id="date-picker-prev" class="secondary" type="button" aria-label="Mes anterior">‹</button>
+<span id="date-picker-month" aria-live="polite"></span>
+<button id="date-picker-next" class="secondary" type="button" aria-label="Mes siguiente">›</button>
+</div>
+<table class="calendar-grid" aria-labelledby="date-picker-month">
+<thead><tr><th scope="col" abbr="Lunes">Lu</th><th scope="col" abbr="Martes">Ma</th><th scope="col" abbr="Miércoles">Mi</th><th scope="col" abbr="Jueves">Ju</th><th scope="col" abbr="Viernes">Vi</th><th scope="col" abbr="Sábado">Sá</th><th scope="col" abbr="Domingo">Do</th></tr></thead>
+<tbody id="date-picker-days"></tbody>
+</table>
+<button id="date-picker-clear" class="secondary" type="button">Quitar fecha</button>
+</dialog>
 <main>
 <section class="hero" hidden aria-labelledby="hero-title">
   <div id="hero-copy">
@@ -128,14 +141,20 @@
 <h2 id="create-title">Crear un nuevo sorteo</h2>
 <form id="create" class="nested">
 <label for="title">Nombre del sorteo</label><input id="title" maxlength="100" required>
-<label for="gift">Fecha de entrega del regalo</label><input id="gift" type="date" required>
+<label for="gift-pick">Fecha de entrega del regalo</label>
+<input id="gift" type="hidden">
+<button id="gift-pick" class="secondary create-date-pick" type="button" aria-haspopup="dialog" aria-labelledby="gift-label gift-value"><span id="gift-label" hidden>Fecha de entrega del regalo</span><span id="gift-value">Elegir fecha</span><span aria-hidden="true">▦</span></button>
+<label for="close-pick">Fecha de cierre de inscripción y habilitación del sorteo</label>
+<input id="close-date" type="hidden">
+<button id="close-pick" class="secondary create-date-pick" type="button" aria-haspopup="dialog" aria-labelledby="close-label close-value"><span id="close-label" hidden>Fecha de cierre de inscripción y habilitación del sorteo</span><span id="close-value">Elegir fecha</span><span aria-hidden="true">▦</span></button>
+<p id="date-preview" role="status">El cierre debe ser posterior a hoy y anterior a la entrega.</p>
 <label for="mode">Modalidad de inscripción</label>
 <select id="mode"><option value="open">Sin límite de personas</option><option value="fixed">Cupo fijo</option></select>
 <div id="cap-field" hidden><label for="cap">Cantidad de personas</label><input id="cap" type="number" min="2" max="50" value="10"></div>
-<label for="before">Días antes de la entrega en que cierra la inscripción</label>
-<input id="before" type="number" min="1" max="3650" value="7" required>
-<p id="date-preview" role="status"></p>
-<button><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear sorteo</button>
+<div class="profile-actions">
+<button id="create-submit" type="submit"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear sorteo</button>
+<button id="cancel-create" class="secondary" type="button">Cancelar</button>
+</div>
 </form>
 </section>
 <section id="history" hidden aria-labelledby="history-title">
@@ -213,6 +232,6 @@
 <section id="feedback" hidden aria-label="Estado"><p id="message" role="status"></p></section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <span id="site-version">v1.3.0</span></footer>
-<script type="module" src="./scripts/app.js?v=1.3.0"></script>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <span id="site-version">v1.3.1</span></footer>
+<script type="module" src="./scripts/app.js?v=1.3.1"></script>
 </html>

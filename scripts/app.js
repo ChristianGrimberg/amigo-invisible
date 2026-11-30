@@ -151,18 +151,13 @@ function feedback(message) {
   el("message").textContent = message;
   el("feedback").hidden = !message;
 }
-function closingDate() {
-  const before = Number(el("before").value);
-  const gift = dateTime(el("gift").value);
-  if (!Number.isInteger(before) || before < 1 || before > 3650 || !Number.isFinite(gift)) return "";
-  return new Date(gift - before * ms).toISOString().slice(0,10);
+const shiftDate = (date,days) => new Date(dateTime(date) + days * ms).toISOString().slice(0,10);
+function validCreateDates(close,gift,today) {
+  return Boolean(close && gift && close > today && close < gift);
 }
-function preview() {
-  const close = closingDate();
+el("mode").addEventListener("change",() => {
   el("cap-field").hidden = el("mode").value !== "fixed";
-  el("date-preview").textContent = close ? "Cierre: " + until(close,localDate()) : "";
-}
-el("create").addEventListener("input",preview);
+});
 
 let current = invitation;
 let signedIn = false;
@@ -220,6 +215,33 @@ try {
   };
 
   const calendarFormat = new Intl.DateTimeFormat("es-AR", {month:"long", year:"numeric", timeZone:"UTC"});
+  function calendarMonthLabel(month) {
+    const label = calendarFormat.formatToParts(month)
+      .filter(part => part.type === "month" || part.type === "year")
+      .map(part => part.value).join(" ");
+    return label[0].toLocaleUpperCase("es-AR") + label.slice(1);
+  }
+
+  function calendarRows(month,renderDay) {
+    const monthKey = month.toISOString().slice(0,7);
+    const offset = (month.getUTCDay() + 6) % 7;
+    const rows = [];
+    for (let index = 0; ; index++) {
+      const day = new Date(month);
+      day.setUTCDate(index - offset + 1);
+      const date = day.toISOString().slice(0,10);
+      if (index % 7 === 0) {
+        if (date.slice(0,7) > monthKey) break;
+        rows.push(document.createElement("tr"));
+      }
+      const cell = document.createElement("td");
+      rows.at(-1).append(cell);
+      if (date.slice(0,7) !== monthKey) continue;
+      renderDay(cell,date,day);
+    }
+    return rows;
+  }
+
   let calendarMonth = null;
 
   function renderEventCalendar(event, step = 0) {
@@ -228,10 +250,7 @@ try {
     const month = new Date(dateTime(calendarMonth + "-01"));
     month.setUTCMonth(month.getUTCMonth() + step);
     calendarMonth = month.toISOString().slice(0,7);
-    const monthLabel = calendarFormat.formatToParts(month)
-      .filter(part => part.type === "month" || part.type === "year")
-      .map(part => part.value).join(" ");
-    el("calendar-month").textContent = monthLabel[0].toLocaleUpperCase("es-AR") + monthLabel.slice(1);
+    el("calendar-month").textContent = calendarMonthLabel(month);
 
     const milestones = [
       [event.close,"◷","Cierre de inscripción","close"],
@@ -239,19 +258,7 @@ try {
         event.drawn ? "Sorteo realizado" : "Primera fecha posible para sortear","draw"],
       [event.gift,"✦","Entrega del regalo","gift"]
     ];
-    const offset = (month.getUTCDay() + 6) % 7;
-    const rows = [];
-    for (let index = 0; ; index++) {
-      const day = new Date(month);
-      day.setUTCDate(index - offset + 1);
-      const date = day.toISOString().slice(0,10);
-      if (index % 7 === 0) {
-        if (date.slice(0,7) > calendarMonth) break;
-        rows.push(document.createElement("tr"));
-      }
-      const cell = document.createElement("td");
-      rows.at(-1).append(cell);
-      if (date.slice(0,7) !== calendarMonth) continue;
+    const rows = calendarRows(month,(cell,date,day) => {
       if (date >= event.close && date <= event.gift) {
         cell.className = "calendar-in-range";
         if (date === event.close) cell.classList.add("calendar-range-start");
@@ -271,7 +278,7 @@ try {
         marker.textContent = icon;
         cell.append(marker);
       }
-    }
+    });
     el("calendar-days").replaceChildren(...rows);
   }
   for (const [id,step] of [["calendar-prev",-1],["calendar-next",1]]) {
@@ -279,6 +286,66 @@ try {
       if (shown) renderEventCalendar(shown,step);
     });
   }
+
+  const datePicker = el("date-picker");
+  const createDateFields = {
+    gift: {input:"gift", button:"gift-pick", label:"gift-label", value:"gift-value"},
+    close: {input:"close-date", button:"close-pick", label:"close-label", value:"close-value"}
+  };
+  let editingDate;
+  let pickerMonth;
+  function showDatePicker(step = 0) {
+    const field = createDateFields[editingDate];
+    const today = localDate();
+    const close = el("close-date").value;
+    const gift = el("gift").value;
+    const min = editingDate === "close" ? shiftDate(today,1) :
+      shiftDate(close > today ? close : today,close > today ? 1 : 2);
+    const max = editingDate === "close" && gift ? shiftDate(gift,-1) : null;
+    const selected = el(field.input).value;
+    pickerMonth ??= (selected >= min && (!max || selected <= max) ? selected : min).slice(0,7);
+    const month = new Date(dateTime(pickerMonth + "-01"));
+    month.setUTCMonth(month.getUTCMonth() + step);
+    pickerMonth = month.toISOString().slice(0,7);
+    el("date-picker-month").textContent = calendarMonthLabel(month);
+    el("date-picker-prev").disabled = pickerMonth <= min.slice(0,7);
+    el("date-picker-next").disabled = Boolean(max && pickerMonth >= max.slice(0,7));
+    el("date-picker-clear").hidden = !selected;
+    const rows = calendarRows(month,(cell,date,day) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "calendar-day secondary";
+      button.textContent = day.getUTCDate();
+      button.setAttribute("aria-label",displayDate(date));
+      button.setAttribute("aria-pressed",String(date === selected));
+      button.disabled = date < min || Boolean(max && date > max);
+      if (close && gift && date >= close && date <= gift) cell.className = "calendar-in-range";
+      button.addEventListener("click",() => saveCreateDate(date));
+      cell.append(button);
+    });
+    el("date-picker-days").replaceChildren(...rows);
+  }
+
+  function saveCreateDate(date) {
+    const field = createDateFields[editingDate];
+    el(field.input).value = date;
+    el(field.value).textContent = date ? displayDate(date) : "Elegir fecha";
+    datePicker.close();
+    el(field.button).focus();
+  }
+  for (const [key,field] of Object.entries(createDateFields)) {
+    el(field.button).addEventListener("click",() => {
+      editingDate = key;
+      pickerMonth = null;
+      el("date-picker-title").textContent = el(field.label).textContent;
+      showDatePicker();
+      datePicker.showModal();
+    });
+  }
+  el("date-picker-prev").addEventListener("click",() => showDatePicker(-1));
+  el("date-picker-next").addEventListener("click",() => showDatePicker(1));
+  el("date-picker-cancel").addEventListener("click",() => datePicker.close());
+  el("date-picker-clear").addEventListener("click",() => saveCreateDate(""));
 
   function eventMilestoneStatuses(event) {
     const pending = daysBetween(event.close,event.today);
@@ -611,22 +678,36 @@ try {
     }
   });
 
-  el("create").addEventListener("submit",event => {
+  el("cancel-create").addEventListener("click",() => {
+    el("create").reset();
+    el("gift").value = "";
+    el("close-date").value = "";
+    el("gift-value").textContent = "Elegir fecha";
+    el("close-value").textContent = "Elegir fecha";
+    el("cap-field").hidden = true;
+    feedback("");
+    focusOnHash = "#workspace";
+    location.hash = "#workspace";
+  });
+  el("create").addEventListener("submit",async event => {
     event.preventDefault();
-    action(event.submitter,async () => {
-      const close = closingDate();
+    el("cancel-create").disabled = true;
+    await action(el("create-submit"),async () => {
+      const close = el("close-date").value;
+      const gift = el("gift").value;
       const fixed = el("mode").value === "fixed";
       const capacity = Number(el("cap").value);
-      if (!close || close <= localDate()) throw new Error("Elegí un cierre posterior a hoy.");
+      if (!validCreateDates(close,gift,localDate())) throw new Error("Elegí un cierre posterior a hoy y anterior a la entrega.");
       if (fixed && (!Number.isInteger(capacity) || capacity < 2 || capacity > 50)) {
         throw new Error("Ingresá un cupo de 2 a 50 personas.");
       }
       const id = await rpc("create",{
-        p_title:el("title").value, p_gift:el("gift").value, p_close:close,
+        p_title:el("title").value, p_gift:gift, p_close:close,
         p_capacity:fixed ? capacity : null
       });
       location.assign(eventLink(id));
     });
+    el("cancel-create").disabled = false;
   });
   el("join").addEventListener("submit",event => {
     event.preventDefault();

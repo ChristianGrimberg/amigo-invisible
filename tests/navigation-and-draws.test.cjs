@@ -164,7 +164,7 @@ test("el calendario alinea las semanas de lunes a domingo y marca los hitos", ()
   };
   runInNewContext([
     between('const dateFmt =','const localDate ='),
-    between('  const calendarFormat =','  function eventMilestoneStatuses(event)'),
+    between('  const calendarFormat =','  const datePicker ='),
     'renderEventCalendar(shown);'
   ].join("\n"),ctx);
   assert.equal(nodes["calendar-month"].textContent,"Noviembre 2026");
@@ -277,4 +277,15 @@ test("la invitación corta se resuelve antes de consultar el detalle", async () 
   await loading;
   await flush();
   assert.equal(ctx.current,id);
+});
+
+test("el cierre debe ser posterior a hoy y anterior a la entrega", () => {
+  const ctx = {};
+  runInNewContext(between('function validCreateDates','el("mode").addEventListener') +
+    "\nthis.valid = validCreateDates;",ctx);
+  assert.equal(ctx.valid("2026-11-30","2026-12-01","2026-11-29"),true);
+  assert.equal(ctx.valid("2026-11-29","2026-12-01","2026-11-29"),false);
+  assert.equal(ctx.valid("2026-12-01","2026-12-01","2026-11-29"),false);
+  assert.equal(ctx.valid("2026-12-02","2026-12-01","2026-11-29"),false);
+  assert.equal(ctx.valid("","2026-12-01","2026-11-29"),false);
 });
