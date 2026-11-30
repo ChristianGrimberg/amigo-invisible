@@ -92,8 +92,15 @@ window.addEventListener("hashchange",syncHashView);
 const root = new URL("./", location.href);
 const params = new URLSearchParams(location.search);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-const invitation = params.get("sorteo");
-const eventLink = id => new URL("?sorteo=" + id, root).href;
+function normalizeDrawCode(value) {
+  const code = (value ?? "").replace(/[\s-]/g,"").toUpperCase();
+  return /^[0-9A-F]{12}$/.test(code) ? code : null;
+}
+function invitationKey(value) {
+  return uuid.test(value ?? "") ? value : normalizeDrawCode(value);
+}
+const invitation = invitationKey(params.get("s") ?? params.get("sorteo"));
+const eventLink = id => new URL((uuid.test(id) ? "?sorteo=" : "?s=") + id, root).href;
 const dateFmt = new Intl.DateTimeFormat("es-AR", {dateStyle:"medium", timeZone:"UTC"});
 const ms = 86400000;
 const dateTime = date => Date.parse(date + "T00:00:00Z");
@@ -157,7 +164,7 @@ function preview() {
 }
 el("create").addEventListener("input",preview);
 
-let current = uuid.test(invitation ?? "") ? invitation : null;
+let current = invitation;
 let signedIn = false;
 let currentUser = null;
 let manual = false;
@@ -334,7 +341,9 @@ try {
       (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
     renderParticipants(event);
     el("share").hidden = !event.owner;
-    el("invite").value = eventLink(current);
+    el("invite").value = eventLink(event.join_code ?? current);
+    el("invite-code-line").hidden = !event.join_code;
+    el("invite-code").textContent = event.join_code ?? "";
     el("run").hidden = !event.can_draw;
     const nextManual = Boolean(event.can_add);
     if (manual !== nextManual) el("join").reset();
@@ -366,8 +375,18 @@ try {
     const user = currentUser;
     if (!signedIn || !id) return;
     const request = ++eventRequest;
-    const event = await rpc("event_detail",{p_event:id});
-    if (request === eventRequest && signedIn && current === id && currentUser === user) render(event);
+    const eventId = uuid.test(id) ? id : await rpc("resolve_code",{p_code:id});
+    if (request !== eventRequest || !signedIn || current !== id || currentUser !== user) return;
+    if (!eventId) throw new Error("No encontramos un sorteo con ese código.");
+    const event = await rpc("event_detail",{p_event:eventId});
+    if (request !== eventRequest || !signedIn || current !== id || currentUser !== user) return;
+    current = eventId;
+    if (event.join_code) {
+      const url = new URL(eventLink(event.join_code));
+      url.hash = location.hash;
+      if (url.href !== location.href) history.replaceState(null,"",url.href);
+    }
+    render(event);
   }
   const svgIcon = paths => {
     const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -475,7 +494,7 @@ try {
     card.className = "gift-card";
     const heading = document.createElement("h3");
     const link = document.createElement("a");
-    link.href = eventLink(event.id);
+    link.href = eventLink(event.join_code ?? event.id);
     link.textContent = event.title;
     heading.append(link);
 
@@ -557,6 +576,41 @@ try {
     finally { button.disabled = false; }
   }
 
+  const joinCodeDialog = el("join-code-dialog");
+  const joinCodeMessage = el("join-code-message");
+  for (const id of ["join-code-menu","join-code-guest"]) {
+    el(id).addEventListener("click",() => {
+      drawMenu.open = false;
+      joinCodeMessage.hidden = true;
+      joinCodeDialog.showModal();
+    });
+  }
+  el("close-join-code").addEventListener("click",() => joinCodeDialog.close());
+  el("join-code-form").addEventListener("submit",async event => {
+    event.preventDefault();
+    const code = normalizeDrawCode(el("join-code").value);
+    const button = event.submitter;
+    joinCodeMessage.hidden = true;
+    if (!code) {
+      joinCodeMessage.textContent = "Ingresá los 12 caracteres del código del sorteo.";
+      joinCodeMessage.hidden = false;
+      return;
+    }
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      if (signedIn && !await rpc("resolve_code",{p_code:code})) {
+        throw new Error("No encontramos un sorteo con ese código.");
+      }
+      location.assign(eventLink(code));
+    } catch (error) {
+      joinCodeMessage.textContent = errorText(error);
+      joinCodeMessage.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   el("create").addEventListener("submit",event => {
     event.preventDefault();
     action(event.submitter,async () => {
@@ -602,7 +656,7 @@ try {
   const {data,error} = await client.auth.getSession();
   if (params.has("code") || oauthError) {
     const pending = sessionStorage.getItem(pendingKey);
-    if (uuid.test(pending ?? "")) current = pending;
+    if (invitationKey(pending)) current = invitationKey(pending);
     history.replaceState(null,"",current ? eventLink(current) : root.href);
     sessionStorage.removeItem(pendingKey);
   }
@@ -808,6 +862,10 @@ try {
     },0);
   }
   refreshSession(data.session);
+  if (!signedIn && normalizeDrawCode(current) && !oauthError) {
+    loginDialog.showModal();
+    status.textContent = "Iniciá sesión para abrir el sorteo e inscribirte si hay lugar.";
+  }
   client.auth.onAuthStateChange((event,session) => {
     if (event !== "INITIAL_SESSION" && (session?.user?.id ?? null) !== currentUser) refreshSession(session);
   });

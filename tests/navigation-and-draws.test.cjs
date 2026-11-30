@@ -39,6 +39,7 @@ function fixture() {
   const calls = [];
   const ctx = {
     window, document, location:{hash:""}, el:id=>nodes[id],
+    uuid:/^[0-9a-f-]{36}$/i,
     signedIn:true, adminAllowed:false, current:null, shown:null, currentUser:"A",
     activeView:null, supportUI:{show:view=>views.push(view),events(){}},
     rpc(name) {
@@ -119,7 +120,7 @@ test("la consulta periódica reclasifica ambos listados sin un sorteo abierto",a
 
 test("volver a la pestaña reconsulta la lista y el detalle",async ()=>{
   const {ctx,document,take,calls,nodes} = fixture();
-  ctx.current="entrega";
+  ctx.current="2f214674-e609-4b38-907f-ae1b5e499686";
   document.hidden=true;
   ctx.interval.fn();
   assert.equal(calls.length,0);
@@ -245,4 +246,35 @@ test("la lista usa el avatar guardado, ofrece iniciales y limpia los datos al oc
 
 test("el detalle muestra las acciones y los participantes arriba del calendario", () => {
   assert.match(html, /id="event-title"[\s\S]*?id="share"[\s\S]*?id="personal"[\s\S]*?id="participants"[\s\S]*?class="event-calendar"/);
+});
+
+test("los códigos escritos a mano se normalizan y conservan los enlaces UUID", () => {
+  const ctx = {
+    URL, URLSearchParams,
+    location:{href:"https://example.test/amigo-invisible/?s=abcdef-123456",search:"?s=abcdef-123456"}
+  };
+  runInNewContext(between('const root =','const dateFmt =') +
+    "\nthis.links = {eventLink,invitation,invitationKey,normalizeDrawCode};",ctx);
+  const {eventLink,invitation,invitationKey,normalizeDrawCode} = ctx.links;
+  const legacy = "2f214674-e609-4b38-907f-ae1b5e499686";
+  assert.equal(invitation,"ABCDEF123456");
+  assert.equal(normalizeDrawCode(" abcd ef-123456 "),"ABCDEF123456");
+  assert.equal(normalizeDrawCode("ABCDEF12345Z"),null);
+  assert.equal(invitationKey(legacy),legacy);
+  assert.equal(eventLink(invitation),"https://example.test/amigo-invisible/?s=ABCDEF123456");
+  assert.equal(eventLink(legacy),"https://example.test/amigo-invisible/?sorteo="+legacy);
+});
+
+test("la invitación corta se resuelve antes de consultar el detalle", async () => {
+  const {ctx,take} = fixture();
+  ctx.current = "ABCDEF123456";
+  const id = "2f214674-e609-4b38-907f-ae1b5e499686";
+  const loading = ctx.interval.fn();
+  take("list").resolve([]);
+  take("resolve_code").resolve(id);
+  await flush();
+  take("event_detail").resolve({});
+  await loading;
+  await flush();
+  assert.equal(ctx.current,id);
 });

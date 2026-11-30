@@ -92,3 +92,38 @@
 #calendar-range-label > span { width: .85rem; height: .85rem; flex: none; background: #c4e4fa; border-radius: .2rem; }
 
 #event #personal:not([hidden]) { margin-top: .75rem; }
+#draw-menu #join-code-menu {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: .4rem;
+  box-shadow: none;
+  color: #153e69;
+  text-align: left;
+  padding: .55rem .65rem;
+  font-weight: 650;
+}
+#draw-menu #join-code-menu:hover { background: #e7f3ff; }
+#join-code-dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid #bddcf5;
+  border-radius: 1rem;
+  color: #142d52;
+  background: #f7fbff;
+}
+#join-code-dialog::backdrop { background: #142d5266; }
+#join-code, #invite-code {
+  font-family: ui-monospace, monospace;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+#invite-code-line { margin: 0 0 .5rem; }
+#invite-code {
+  display: inline-block;
+  margin-inline-start: .3rem;
+  padding: .15rem .45rem;
+  border-radius: .4rem;
+  background: #d9edfd;
+}
