@@ -1,4 +1,4 @@
-import { setupSupport } from "./support.js";
+import { setupSupport } from "./support.js?v=1.4.0";
 const el = id => document.getElementById(id);
 const slides = [
   ["Amigo invisible", "Un regalo sorpresa para celebrar la amistad.", "gifts", ""],
@@ -906,7 +906,22 @@ try {
     location.replace(root.href);
   }));
 
-  supportUI = setupSupport({rpc,action,feedback,errorText,eventLink,displayDate});
+  async function resetPassword(userId,password) {
+    const {data,error} = await client.functions.invoke("restablecer-contrasena",{body:{userId,password}});
+    if (error) {
+      const response = await error.context?.json?.().catch(() => null);
+      const messages = {
+        forbidden:"Solo el administrador global puede restablecer contraseñas.",
+        unauthorized:"Volvé a iniciar sesión.",
+        social_account:"La cuenta usa un proveedor externo.",
+        weak_password:"Elegí una contraseña más segura."
+      };
+      throw new Error(messages[response?.code] || "No pudimos confirmar el restablecimiento.");
+    }
+    if (!["updated","updated_without_audit"].includes(data?.code)) throw new Error("No pudimos confirmar el restablecimiento.");
+    return data.code;
+  }
+  supportUI = setupSupport({rpc,action,feedback,errorText,displayDate,resetPassword});
 
   function refreshSession(session) {
     const nextUser = session?.user?.id ?? null;

@@ -14,6 +14,7 @@ const auditLabels = {
   "events.delete":"Eliminó un sorteo","members.insert":"Agregó una inscripción",
   "amigo_profiles.insert":"Creó su perfil","amigo_profiles.update":"Editó su perfil","amigo_profiles.delete":"Eliminó el perfil",
   "support_requests.insert":"Envió un pedido","support_requests.update":"Actualizó un pedido",
+  "auth.password_reset_by_admin":"Restableció una contraseña",
   "auth.login":"Inició sesión","auth.logout":"Cerró sesión","auth.user_signedup":"Registró una cuenta","auth.user_deleted":"Eliminó una cuenta"
 };
 function card(title,detail) {
@@ -41,13 +42,52 @@ function submit(form,label,action,work) {
     action(button,work);
   });
 }
+function actorBadge(name,avatar) {
+  const badge = build("p");
+  badge.className = "admin-actor";
+  const initials = build("span",name.split(/\s+/).slice(0,2).map(word => Array.from(word)[0]).join("").toLocaleUpperCase("es-AR"));
+  initials.className = "participant-avatar";
+  initials.setAttribute("aria-hidden","true");
+  if (avatar) {
+    const image = build("img");
+    image.alt = "";
+    image.className = "participant-avatar";
+    image.loading = "lazy";
+    image.addEventListener("error",() => image.replaceWith(initials),{once:true});
+    image.src = avatar;
+    badge.append(image);
+  } else badge.append(initials);
+  badge.append(build("span",name));
+  return badge;
+}
+
+const numberFormat = new Intl.NumberFormat("es-AR",{maximumFractionDigits:1});
+function databaseCard(row) {
+  const used = numberFormat.format(row.used_bytes / 1000000);
+  const limit = numberFormat.format(row.limit_bytes / 1000000);
+  const percent = 100 * row.used_bytes / row.limit_bytes;
+  const item = card("Base de datos de Supabase","Plan "+row.plan+" · "+used+" MB de "+limit+" MB");
+  const meter = build("progress");
+  meter.max = 100;
+  meter.value = Math.min(percent,100);
+  meter.setAttribute("aria-label","Espacio usado de la base de datos");
+  item.append(meter,build("p",numberFormat.format(percent)+" % de la cuota de la base de datos"));
+  return item;
+}
+
 function ticketCard(ticket) {
-  const item = card(ticket.subject,[statuses[ticket.status],stamp(ticket.created_at),ticket.event,ticket.author].filter(Boolean).join(" · "));
+  const item = card(ticket.subject,[statuses[ticket.status],stamp(ticket.created_at),ticket.event].filter(Boolean).join(" · "));
+  if (ticket.id) {
+    const reference = build("p","Ticket ");
+    reference.append(build("code",ticket.id));
+    item.append(reference);
+  }
+  if (ticket.author) item.append(actorBadge(ticket.author,ticket.author_avatar));
   item.append(build("p",ticket.message));
   return item;
 }
 
-export function setupSupport({rpc,action,feedback,errorText,eventLink,displayDate}) {
+export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPassword}) {
   const selectors = {support:"support-tickets",admin:"admin-results"};
   const offsets = {support:0,admin:0};
   const revisions = {support:0,admin:0};
@@ -104,10 +144,44 @@ export function setupSupport({rpc,action,feedback,errorText,eventLink,displayDat
       item.append(form);
       return item;
     }
-    if (view === "users") return card(row.name || row.username || "Cuenta",
-      [row.username,row.method,"Alta: "+stamp(row.created_at),"Último ingreso: "+stamp(row.last_sign_in_at)].filter(Boolean).join(" · "));
-    if (view === "audit") return card(auditLabels[row.action] || row.action,
-      [stamp(row.at),row.actor || "Sistema o cuenta eliminada",row.target].filter(Boolean).join(" · "));
+    if (view === "database") return databaseCard(row);
+    if (view === "users") {
+      const item = card(row.name || row.username || "Cuenta",
+        [row.username,row.method,"Alta: "+stamp(row.created_at),"Último ingreso: "+stamp(row.last_sign_in_at)].filter(Boolean).join(" · "));
+      if (!row.can_reset) return item;
+      const details = build("details");
+      details.append(build("summary","Restablecer contraseña"));
+      const form = build("form");
+      form.className = "nested";
+      const password = input("password");
+      const repeat = input("password");
+      for (const field of [password,repeat]) {
+        field.autocomplete = "new-password";
+        field.required = true;
+        field.minLength = 8;
+      }
+      details.addEventListener("toggle",() => { if (!details.open) form.reset(); });
+      labeled(form,"Nueva contraseña",password);
+      labeled(form,"Repetí la nueva contraseña",repeat);
+      submit(form,"Restablecer contraseña",action,async () => {
+        if (password.value !== repeat.value) throw new Error("Las contraseñas no coinciden.");
+        if (new TextEncoder().encode(password.value).length > 72) throw new Error("Elegí una contraseña más corta.");
+        if (!confirm("¿Restablecer la contraseña de "+(row.username || row.name)+"?")) return;
+        const result = await resetPassword(row.id,password.value);
+        form.reset();
+        details.open = false;
+        feedback(result === "updated" ? "Contraseña restablecida." :
+          "Contraseña restablecida. El registro en el historial quedó pendiente.");
+      });
+      details.append(form);
+      item.append(details);
+      return item;
+    }
+    if (view === "audit") {
+      const item = card(auditLabels[row.action] || row.action,[stamp(row.at),row.target].filter(Boolean).join(" · "));
+      item.append(actorBadge(row.actor || "Sistema o cuenta eliminada",row.actor_avatar));
+      return item;
+    }
 
     const item = card(row.title,[
       row.drawn ? "Realizado" : "Pendiente",row.count+" inscriptos",
