@@ -62,7 +62,7 @@ function actorBadge(name,avatar) {
 }
 
 const numberFormat = new Intl.NumberFormat("es-AR",{maximumFractionDigits:1});
-function databaseCard(row,refresh,markEditorOpened,maintenanceOpen) {
+function databaseCard(row,refresh,markEditorOpened,maintenanceOpen,compact) {
   const used = numberFormat.format(row.used_bytes / 1000000);
   const limit = numberFormat.format(row.limit_bytes / 1000000);
   const percent = 100 * row.used_bytes / row.limit_bytes;
@@ -85,7 +85,7 @@ function databaseCard(row,refresh,markEditorOpened,maintenanceOpen) {
   maintenance.append(
     build("summary","Mantenimiento: VACUUM FULL"),
     build("p","PostgreSQL ejecuta autovacuum para reutilizar espacio. VACUUM FULL puede devolver espacio al disco después de borrar muchos datos. Bloquea la tabla y necesita espacio temporal."),
-    build("p","Primero identificá las tablas que vale la pena compactar. Ejecutá el mantenimiento sobre esas tablas desde Supabase durante una ventana de mantenimiento.")
+    build("p","Ejecutá la compactación durante una ventana de mantenimiento. Se omiten las tablas bloqueadas o fuera de los permisos del servidor.")
   );
   const editor = build("a","Abrir editor SQL de Supabase");
   editor.href = "https://supabase.com/dashboard/project/ewrxopsjixniosjvcgfq/sql/new";
@@ -100,7 +100,10 @@ function databaseCard(row,refresh,markEditorOpened,maintenanceOpen) {
   const links = build("p");
   links.className = "database-maintenance-links";
   links.append(editor,guide);
-  maintenance.append(links);
+  const compactButton = build("button","Ejecutar VACUUM FULL");
+  compactButton.type = "button";
+  compactButton.addEventListener("click",() => compact(compactButton));
+  maintenance.append(compactButton,links);
   item.append(refreshButton,maintenance);
   return item;
 }
@@ -117,7 +120,7 @@ function ticketCard(ticket) {
   return item;
 }
 
-export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPassword}) {
+export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPassword,compactDatabase}) {
   const selectors = {support:"support-tickets",admin:"admin-results"};
   const offsets = {support:0,admin:0};
   const revisions = {support:0,admin:0};
@@ -188,7 +191,21 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
     }
     if (view === "database") return databaseCard(row,() => load("admin"),
       () => { editorOpened = true; },
-      Boolean(get("admin-results").querySelector(".database-maintenance[open]")));
+      Boolean(get("admin-results").querySelector(".database-maintenance[open]")),
+      button => {
+        if (!confirm("¿Ejecutar VACUUM FULL en la base de datos? Las tablas procesadas se bloquearán temporalmente.")) return;
+        action(button,async () => {
+          button.textContent = "Compactando…";
+          try {
+            const {before,after} = await compactDatabase();
+            if (kind.value === "database" && !get("admin").hidden) await load("admin");
+            feedback("Compactación terminada. Antes: "+numberFormat.format(before / 1000000)+
+              " MB. Después: "+numberFormat.format(after / 1000000)+" MB.");
+          } finally {
+            button.textContent = "Ejecutar VACUUM FULL";
+          }
+        });
+      });
     if (view === "users") {
       const item = card(row.name || row.username || "Cuenta",
         [row.username,row.method,"Alta: "+stamp(row.created_at),"Último ingreso: "+stamp(row.last_sign_in_at)].filter(Boolean).join(" · "));

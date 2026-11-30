@@ -1,4 +1,4 @@
-import { setupSupport } from "./support.js?v=1.4.4";
+import { setupSupport } from "./support.js?v=1.4.5";
 const el = id => document.getElementById(id);
 const slides = [
   ["Amigo invisible", "Un regalo sorpresa para celebrar la amistad.", "gifts", ""],
@@ -987,7 +987,24 @@ try {
     if (!["updated","updated_without_audit"].includes(data?.code)) throw new Error("No pudimos confirmar el restablecimiento.");
     return data.code;
   }
-  supportUI = setupSupport({rpc,action,feedback,errorText,displayDate,resetPassword});
+  async function compactDatabase() {
+    const {data,error} = await client.functions.invoke("compactar-base",{method:"POST"});
+    if (error) {
+      const response = await error.context?.json?.().catch(() => null);
+      const messages = {
+        forbidden:"Solo el administrador global puede compactar la base.",
+        unauthorized:"Volvé a iniciar sesión.",
+        in_progress:"Ya hay una compactación en curso. Esperá y actualizá la medición.",
+        interrupted:"PostgreSQL interrumpió la compactación por tiempo de espera o un bloqueo. Actualizá la medición antes de volver a intentar."
+      };
+      throw new Error(messages[response?.code] || "No pudimos confirmar la compactación. Actualizá la medición antes de volver a intentar.");
+    }
+    if (data?.code !== "completed" || !Number.isFinite(data.before) || !Number.isFinite(data.after)) {
+      throw new Error("No pudimos confirmar el resultado. Actualizá la medición.");
+    }
+    return data;
+  }
+  supportUI = setupSupport({rpc,action,feedback,errorText,displayDate,resetPassword,compactDatabase});
 
   function refreshSession(session) {
     const nextUser = session?.user?.id ?? null;
