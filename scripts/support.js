@@ -62,7 +62,7 @@ function actorBadge(name,avatar) {
 }
 
 const numberFormat = new Intl.NumberFormat("es-AR",{maximumFractionDigits:1});
-function databaseCard(row,refresh) {
+function databaseCard(row,refresh,markEditorOpened,maintenanceOpen) {
   const used = numberFormat.format(row.used_bytes / 1000000);
   const limit = numberFormat.format(row.limit_bytes / 1000000);
   const percent = 100 * row.used_bytes / row.limit_bytes;
@@ -81,6 +81,7 @@ function databaseCard(row,refresh) {
   });
   const maintenance = build("details");
   maintenance.className = "database-maintenance";
+  maintenance.open = maintenanceOpen;
   maintenance.append(
     build("summary","Mantenimiento: VACUUM FULL"),
     build("p","PostgreSQL ejecuta autovacuum para reutilizar espacio. VACUUM FULL puede devolver espacio al disco después de borrar muchos datos. Bloquea la tabla y necesita espacio temporal."),
@@ -90,6 +91,8 @@ function databaseCard(row,refresh) {
   editor.href = "https://supabase.com/dashboard/project/ewrxopsjixniosjvcgfq/sql/new";
   editor.target = "_blank";
   editor.rel = "noopener noreferrer";
+  editor.addEventListener("click",markEditorOpened);
+  editor.addEventListener("auxclick",markEditorOpened);
   const guide = build("a","Ver guía de mantenimiento");
   guide.href = "https://supabase.com/docs/guides/platform/database-size#vacuum-operations";
   guide.target = "_blank";
@@ -121,6 +124,16 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
   const kind = get("admin-view");
   const eventPicker = get("support-event");
   let eventsVersion = "";
+  let editorOpened = false;
+
+  function refreshOnReturn() {
+    if (!editorOpened || document.hidden || get("admin").hidden || kind.value !== "database") return;
+    editorOpened = false;
+    load("admin");
+  }
+
+  window.addEventListener("focus",refreshOnReturn);
+  document.addEventListener("visibilitychange",refreshOnReturn);
 
   async function load(page) {
     const revision = ++revisions[page];
@@ -173,7 +186,9 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       item.append(form);
       return item;
     }
-    if (view === "database") return databaseCard(row,() => load("admin"));
+    if (view === "database") return databaseCard(row,() => load("admin"),
+      () => { editorOpened = true; },
+      Boolean(get("admin-results").querySelector(".database-maintenance[open]")));
     if (view === "users") {
       const item = card(row.name || row.username || "Cuenta",
         [row.username,row.method,"Alta: "+stamp(row.created_at),"Último ingreso: "+stamp(row.last_sign_in_at)].filter(Boolean).join(" · "));
@@ -293,6 +308,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       }
       get("support-form").reset();
       kind.value = "support";
+      editorOpened = false;
       eventPicker.replaceChildren(new Option("Consulta general",""));
       eventsVersion = "";
     }

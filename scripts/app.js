@@ -1,4 +1,4 @@
-import { setupSupport } from "./support.js?v=1.4.3";
+import { setupSupport } from "./support.js?v=1.4.4";
 const el = id => document.getElementById(id);
 const slides = [
   ["Amigo invisible", "Un regalo sorpresa para celebrar la amistad.", "gifts", ""],
