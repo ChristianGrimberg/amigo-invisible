@@ -17,3 +17,5 @@ El rol de administración se asigna desde Supabase al identificador de la cuenta
 Ejecutá `node --test tests/*.test.cjs` desde la raíz. Las pruebas usan respuestas ficticias para verificar la navegación por hash, la actualización de sorteos y el aislamiento entre sesiones.
 
 Para habilitar el calendario del sorteo y su lista de participantes, aplicar `supabase/detalle-sorteo.sql` después de instalar `supabase/sorteos.sql` y antes de desplegar el frontend. La lista devuelve únicamente nombres y solo a la persona organizadora o a quienes ya están inscriptos.
+
+Para mostrar avatares de perfil a las mismas personas autorizadas, aplicar después `supabase/avatares-participantes.sql` con `supabase/perfil.sql` ya instalado.

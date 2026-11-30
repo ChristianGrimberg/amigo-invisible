@@ -42,7 +42,38 @@
   border-radius: .75rem;
   background: #edf7ff;
 }
-#participants-list { columns: 10rem auto; overflow-wrap: anywhere; padding-inline-start: 1.2rem; }
+#participants-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .5rem;
+  list-style: none;
+  padding: 0;
+  margin: .7rem 0 0;
+}
+#participants-list li {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .45rem .55rem;
+  border: 1px solid #c6e0f4;
+  border-radius: .65rem;
+  background: #fff;
+  color: #153e69;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.participant-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: #d9edfd;
+  object-fit: cover;
+  font-size: .75rem;
+}
 .invite-row input { flex: 1; min-width: 0; }
 #share .invite-row button { flex: none; margin: 0; min-width: 2.75rem; }
 .event-heading { display: flex; align-items: baseline; gap: .5rem .75rem; flex-wrap: wrap; }

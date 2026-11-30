@@ -281,6 +281,36 @@ try {
     };
   }
 
+  function renderParticipants(event) {
+    const participants = event.participant_profiles ?? event.participants?.map(name => ({name}));
+    el("participants").hidden = !Array.isArray(participants);
+    el("participants-title").textContent = "Participantes" + (participants ? " (" + participants.length + ")" : "");
+    el("participants-empty").hidden = participants?.length !== 0;
+    el("participants-list").replaceChildren(...(participants ?? []).map(({name,avatar}) => {
+      const item = document.createElement("li");
+      const initials = document.createElement("span");
+      initials.className = "participant-avatar";
+      initials.textContent = name.trim().split(/\s+/).slice(0,2)
+        .map(word => Array.from(word)[0]).join("").toLocaleUpperCase("es-AR") || "?";
+      initials.setAttribute("aria-hidden","true");
+      if (avatar) {
+        const image = document.createElement("img");
+        image.className = "participant-avatar";
+        image.alt = "";
+        image.loading = "lazy";
+        image.addEventListener("error",() => image.replaceWith(initials),{once:true});
+        image.src = avatar;
+        item.append(image);
+      } else {
+        item.append(initials);
+      }
+      const label = document.createElement("span");
+      label.textContent = name;
+      item.append(label);
+      return item;
+    }));
+  }
+
   function render(event) {
     const previousRecipient = shown?.recipient;
     renderEventCalendar(event);
@@ -295,15 +325,7 @@ try {
     const count = event.capacity ? event.total + " de " + event.capacity : String(event.total);
     el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
       (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
-    const participants = event.participants;
-    el("participants").hidden = !Array.isArray(participants);
-    el("participants-title").textContent = "Participantes" + (participants ? " (" + participants.length + ")" : "");
-    el("participants-empty").hidden = participants?.length !== 0;
-    el("participants-list").replaceChildren(...(participants ?? []).map(name => {
-      const item = document.createElement("li");
-      item.textContent = name;
-      return item;
-    }));
+    renderParticipants(event);
     el("share").hidden = !event.owner;
     el("invite").value = eventLink(current);
     el("run").hidden = !event.can_draw;

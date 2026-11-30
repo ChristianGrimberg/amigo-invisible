@@ -204,3 +204,25 @@ test("el detalle distingue inscripción cerrada, sorteo realizado e histórico",
   assert.equal(ctx.status().historical,false);
   assert.match(ctx.status().draw,/Pendiente/);
 });
+
+test("la lista usa el avatar guardado, ofrece iniciales y limpia los datos al ocultarse", () => {
+  const nodes = Object.fromEntries(
+    ["participants","participants-title","participants-empty","participants-list"].map(id => [id,node()])
+  );
+  const ctx = {
+    el: id => nodes[id],
+    document: {createElement(tag) {
+      return Object.assign(node(), {tag, append(...items) { this.children.push(...items); }});
+    }}
+  };
+  runInNewContext(between('  function renderParticipants(event)','  function render(event)') +
+    "\nthis.render = renderParticipants;",ctx);
+  ctx.render({participant_profiles:[{name:"Ana Pérez",avatar:"data:image/webp;base64,AA=="},{name:"Érica Gómez"}]});
+  const [first,second] = nodes["participants-list"].children;
+  assert.equal(first.children[0].tag,"img");
+  assert.equal(first.children[1].textContent,"Ana Pérez");
+  assert.equal(second.children[0].textContent,"ÉG");
+  ctx.render({participants:null,participant_profiles:null});
+  assert.equal(nodes.participants.hidden,true);
+  assert.equal(nodes["participants-list"].children.length,0);
+});
