@@ -305,3 +305,12 @@ test("el sorteo directo abre el detalle modal con Mis sorteos detrás", () => {
   assert.equal(nodes.event.open,false);
   assert.equal(nodes.history.hidden,false);
 });
+
+test("la inscripción informa por separado los errores de nombre y celular", () => {
+  const ctx = {};
+  runInNewContext(between('  function enrollmentError','  function errorText') +
+    "\nthis.validate = enrollmentError;",ctx);
+  assert.match(ctx.validate("Pepa","123456"),/nombre y apellido/);
+  assert.match(ctx.validate("Juana Pérez","123"),/6 a 20 dígitos/);
+  assert.equal(ctx.validate("Juana Pérez","+54 9 11 1234 5678"),"");
+});

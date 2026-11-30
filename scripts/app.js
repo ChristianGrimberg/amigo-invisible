@@ -668,8 +668,27 @@ try {
       el(list).replaceChildren(...matching.map(drawCard));
     }
   }
+  function enrollmentError(name,phone) {
+    if (!/\S+\s+\S/.test(name)) return "Ingresá tu nombre y apellido, separados por un espacio.";
+    const digits = phone.replace(/[^0-9]/g,"").length;
+    if (!/^[+0-9 ().-]{6,35}$/.test(phone) || digits < 6 || digits > 20) {
+      return "Ingresá un celular con 6 a 20 dígitos. Podés usar +, espacios, paréntesis o guiones.";
+    }
+    return "";
+  }
+
   function errorText(error) {
     if (error.code === "PGRST202") return "El servicio de sorteos todavía no está configurado.";
+    if (error.code === "23514") {
+      const constraint = {
+        members_full_name_check:"Ingresá tu nombre y apellido, separados por un espacio.",
+        members_phone_check:"Revisá el celular. Debe tener entre 6 y 20 dígitos.",
+        members_email_check:"Ingresá un correo válido."
+      };
+      for (const [name,message] of Object.entries(constraint)) {
+        if (error.message?.includes(name)) return message;
+      }
+    }
     if (error.code === "23514" || error.code === "23502") return "Revisá los datos del formulario.";
     return error.code === "P0001" || !error.code && error instanceof Error
       ? error.message : "No pudimos completar la operación. Volvé a intentar.";
@@ -754,8 +773,15 @@ try {
   el("join").addEventListener("submit",event => {
     event.preventDefault();
     action(event.submitter,async () => {
-      await rpc("join",{p_event:current,p_name:el("full-name").value,
-        p_phone:el("phone").value,p_email:el("email").value,p_manual:manual});
+      const name = el("full-name").value.trim().replace(/\s+/g," ");
+      const phone = el("phone").value.trim();
+      const problem = enrollmentError(name,phone);
+      if (problem) {
+        el(problem.startsWith("Ingresá tu nombre") ? "full-name" : "phone").focus();
+        throw new Error(problem);
+      }
+      await rpc("join",{p_event:current,p_name:name,p_phone:phone,
+        p_email:el("email").value,p_manual:manual});
       el("join").reset();
       feedback(manual ? "Persona agregada." : "Inscripción confirmada.");
       await Promise.all([loadEvent(),loadMine()]);
