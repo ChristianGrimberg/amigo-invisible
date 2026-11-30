@@ -163,7 +163,7 @@ test("el calendario alinea las semanas de lunes a domingo y marca los hitos", ()
   };
   runInNewContext([
     between('const dateFmt =','const localDate ='),
-    between('  const calendarFormat =','  function render(event)'),
+    between('  const calendarFormat =','  function eventMilestoneStatuses(event)'),
     'renderEventCalendar(shown);'
   ].join("\n"),ctx);
   const rows = () => nodes["calendar-days"].children;
@@ -183,4 +183,22 @@ test("el menú muestra las etiquetas nuevas y copiar tiene un nombre accesible",
   assert.match(html, /href="#workspace"[^>]*>[^]*?<\/span>Mis sorteos<\/a>/);
   assert.match(html, /href="#create-panel"[^>]*>[^]*?<\/span>Nuevo sorteo<\/a>/);
   assert.match(html, /id="invite" readonly>\s*<button id="copy"[^>]*aria-label="Copiar enlace"[^]*?<\/span><\/button>/);
+});
+
+test("el detalle distingue inscripción cerrada, sorteo realizado e histórico", () => {
+  const ctx = {event:{today:"2026-11-29",close:"2026-11-29",gift:"2026-12-25",open:false,total:2,drawn:true,draw_date:"2026-11-29"}};
+  runInNewContext([
+    between('const dateFmt =','const localDate ='),
+    app.match(/const daysBetween =[\s\S]*?\n};/)[0],
+    between('  function eventMilestoneStatuses(event)','  function render(event)'),
+    'this.status = () => eventMilestoneStatuses(event);'
+  ].join("\n"),ctx);
+  assert.match(ctx.status().close,/Inscripción cerrada.*Hoy/);
+  assert.match(ctx.status().draw,/Sorteo realizado/);
+  assert.equal(ctx.status().historical,false);
+  ctx.event.today = "2026-12-25";
+  assert.equal(ctx.status().historical,true);
+  ctx.event.drawn = false;
+  assert.equal(ctx.status().historical,false);
+  assert.match(ctx.status().draw,/Pendiente/);
 });

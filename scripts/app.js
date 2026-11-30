@@ -265,18 +265,30 @@ try {
     });
   }
 
+  function eventMilestoneStatuses(event) {
+    const pending = daysBetween(event.close,event.today);
+    const draw = event.drawn
+      ? "Sorteo realizado" + (event.draw_date ? " · " + displayDate(event.draw_date) : "")
+      : pending > 0 ? "Pendiente · " + until(event.close,event.today)
+      : event.total < 2 ? "Pendiente · se requieren dos personas" : "Pendiente de realizar";
+    return {
+      close: (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + until(event.close,event.today),
+      draw,
+      historical: event.drawn && event.gift <= event.today
+    };
+  }
+
   function render(event) {
     const previousRecipient = shown?.recipient;
     renderEventCalendar(event);
     shown = event;
     showDrawView();
     el("event-title").textContent = event.title;
-    el("close-status").textContent = until(event.close,event.today);
+    const statuses = eventMilestoneStatuses(event);
+    el("close-status").textContent = statuses.close;
+    el("draw-status").textContent = statuses.draw;
     el("gift-status").textContent = until(event.gift,event.today);
-    const pending = daysBetween(event.close,event.today);
-    el("draw-status").textContent = event.drawn ? "Realizado" + (event.draw_date ? " · " + displayDate(event.draw_date) : "") :
-      pending > 0 ? until(event.close,event.today) :
-      event.total < 2 ? "Pendiente · se requieren dos personas" : "Pendiente de realizar";
+    el("event-historical").hidden = !statuses.historical;
     const count = event.capacity ? event.total + " de " + event.capacity : String(event.total);
     el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
       (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
