@@ -668,28 +668,57 @@ try {
       el(list).replaceChildren(...matching.map(drawCard));
     }
   }
-  function enrollmentError(name,phone) {
-    if (!/\S+\s+\S/.test(name)) return "Ingresá tu nombre y apellido, separados por un espacio.";
+  const enrollmentMessages = {
+    "full-name":"Ingresá tu nombre y apellido, separados por un espacio.",
+    phone:"Ingresá un celular con 6 a 20 dígitos. Podés usar +, espacios, paréntesis, puntos o guiones.",
+    email:"Ingresá un correo válido, por ejemplo nombre@dominio.com."
+  };
+  function enrollmentErrors(name,phone,email) {
+    const fields = [];
+    if (!/\S+\s+\S/.test(name) || name.length > 120) fields.push("full-name");
     const digits = phone.replace(/[^0-9]/g,"").length;
-    if (!/^[+0-9 ().-]{6,35}$/.test(phone) || digits < 6 || digits > 20) {
-      return "Ingresá un celular con 6 a 20 dígitos. Podés usar +, espacios, paréntesis o guiones.";
-    }
-    return "";
+    if (!/^[+0-9 ().-]{6,35}$/.test(phone) || digits < 6 || digits > 20) fields.push("phone");
+    if (!/^[^\s@]+@[^\s@]+[.][^\s@]+$/.test(email) || email.length > 254) fields.push("email");
+    return fields;
   }
+
+  function enrollmentField(error) {
+    if (error.code !== "23514") return null;
+    const constraints = {
+      members_full_name_check:"full-name", members_phone_check:"phone", members_email_check:"email"
+    };
+    return Object.keys(constraints).map(key => error.message?.includes(key) ? constraints[key] : null)
+      .find(Boolean) ?? null;
+  }
+
+  function showEnrollmentField(id,invalid) {
+    const field = el(id);
+    const message = el(id+"-error");
+    message.textContent = invalid ? enrollmentMessages[id] : "";
+    message.hidden = !invalid;
+    if (invalid) field.setAttribute("aria-invalid","true");
+    else field.removeAttribute("aria-invalid");
+  }
+
+  for (const id of Object.keys(enrollmentMessages)) {
+    el(id).addEventListener("input",() => showEnrollmentField(id,false));
+    el(id).addEventListener("invalid",() => showEnrollmentField(id,true));
+  }
+  el("join").addEventListener("reset",() => {
+    for (const id of Object.keys(enrollmentMessages)) showEnrollmentField(id,false);
+  });
 
   function errorText(error) {
     if (error.code === "PGRST202") return "El servicio de sorteos todavía no está configurado.";
-    if (error.code === "23514") {
-      const constraint = {
-        members_full_name_check:"Ingresá tu nombre y apellido, separados por un espacio.",
-        members_phone_check:"Revisá el celular. Debe tener entre 6 y 20 dígitos.",
-        members_email_check:"Ingresá un correo válido."
-      };
-      for (const [name,message] of Object.entries(constraint)) {
-        if (error.message?.includes(name)) return message;
-      }
+    const field = enrollmentField(error);
+    if (field) return enrollmentMessages[field];
+    if (error.code === "23514" || error.code === "23502") {
+      return "Un dato no pasó la validación. Revisá los campos y, si el aviso continúa, contactá a Soporte.";
     }
-    if (error.code === "23514" || error.code === "23502") return "Revisá los datos del formulario.";
+    if (error.code === "42501" || error.code === "PGRST301") return "Tu sesión no tiene permiso para esta acción. Volvé a iniciar sesión.";
+    if (/failed to fetch|networkerror|load failed|network request failed/i.test(error.message ?? "")) {
+      return "No pudimos conectar con el servidor. Revisá tu conexión y volvé a intentar.";
+    }
     return error.code === "P0001" || !error.code && error instanceof Error
       ? error.message : "No pudimos completar la operación. Volvé a intentar.";
   }
@@ -775,13 +804,24 @@ try {
     action(event.submitter,async () => {
       const name = el("full-name").value.trim().replace(/\s+/g," ");
       const phone = el("phone").value.trim();
-      const problem = enrollmentError(name,phone);
-      if (problem) {
-        el(problem.startsWith("Ingresá tu nombre") ? "full-name" : "phone").focus();
-        throw new Error(problem);
+      const email = el("email").value.trim();
+      const errors = enrollmentErrors(name,phone,email);
+      for (const id of Object.keys(enrollmentMessages)) showEnrollmentField(id,errors.includes(id));
+      if (errors.length) {
+        const first = el(errors[0]);
+        if (!first.disabled) first.focus();
+        else throw new Error("No encontramos un correo válido asociado a tu cuenta. Volvé a iniciar sesión o contactá a Soporte.");
+        return;
       }
-      await rpc("join",{p_event:current,p_name:name,p_phone:phone,
-        p_email:el("email").value,p_manual:manual});
+      try {
+        await rpc("join",{p_event:current,p_name:name,p_phone:phone,p_email:email,p_manual:manual});
+      } catch (error) {
+        const id = enrollmentField(error);
+        if (!id || el(id).disabled || el(id).readOnly) throw error;
+        showEnrollmentField(id,true);
+        el(id).focus();
+        return;
+      }
       el("join").reset();
       feedback(manual ? "Persona agregada." : "Inscripción confirmada.");
       await Promise.all([loadEvent(),loadMine()]);

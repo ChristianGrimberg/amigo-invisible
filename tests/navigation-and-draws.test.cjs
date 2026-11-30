@@ -308,9 +308,10 @@ test("el sorteo directo abre el detalle modal con Mis sorteos detrás", () => {
 
 test("la inscripción informa por separado los errores de nombre y celular", () => {
   const ctx = {};
-  runInNewContext(between('  function enrollmentError','  function errorText') +
-    "\nthis.validate = enrollmentError;",ctx);
-  assert.match(ctx.validate("Pepa","123456"),/nombre y apellido/);
-  assert.match(ctx.validate("Juana Pérez","123"),/6 a 20 dígitos/);
-  assert.equal(ctx.validate("Juana Pérez","+54 9 11 1234 5678"),"");
+  runInNewContext(between('  function enrollmentErrors','  function showEnrollmentField') +
+    "\nthis.validate = enrollmentErrors; this.field = enrollmentField;",ctx);
+  assert.equal(ctx.validate("Pepa","123","bad").join(","),"full-name,phone,email");
+  assert.equal(ctx.validate("Juana Pérez","+54 9 11 1234 5678","pepa@amigo-invisible.invalid").length,0);
+  assert.equal(ctx.field({code:"23514",message:"members_phone_check"}),"phone");
+  assert.equal(ctx.field({code:"P0001",message:"El cupo ya se completó."}),null);
 });
