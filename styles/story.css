@@ -52,3 +52,57 @@ input, select, textarea { color: var(--ink); border-color: #ad998a; background: 
   main:has(.hero:not([hidden])) { overflow: auto; }
   .hero { flex-shrink: 0; }
 }
+
+/* Superficies y controles compartidos por el sitio. */
+:root {
+  --ink: #253348;
+  --muted: #455569;
+  --accent: #253d58;
+  --line: #c0dadb;
+  --paper: #fff;
+  --wash: #e0f4f1;
+  --aqua: #afe8dc;
+}
+body { background: #eff8f7; }
+.brand-mark { background: var(--wash); }
+.hero {
+  background: linear-gradient(155deg, #d7f5ee, var(--aqua));
+  border-radius: 1.5rem;
+}
+#hero-scene {
+  border-radius: 1.25rem 3.5rem 1.25rem 1.25rem;
+  border: .35rem solid #fff;
+  box-shadow: 0 12px 26px #284c4b28;
+}
+#join-code-guest { border-radius: .9rem; }
+#open-login:hover, #join-code-guest:hover, #hero-next:hover { background: #365574; }
+.hero-pages button[aria-current] { width: 2.25rem; }
+.hero-pages button[aria-current]::before { width: 1.55rem; height: .55rem; border-radius: 1rem; }
+.hero-pages button::before { background: #547575; }
+#workspace, #history, #event, #admin, #support, .privacy-page article { border-top-color: #448e82; }
+.gift-card, .admin-card, .dates > div, .participant-card, .event-calendar { background: #f4fbfa; }
+dialog { border-radius: 1.35rem; max-height: calc(100dvh - 2rem); }
+dialog::backdrop { background: #17283a77; }
+dialog .nested { background: transparent; }
+input, select, textarea { border-color: #799d9f; }
+:focus-visible { outline-color: #286e62; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: dialog-enter 180ms ease-out; }
+  @keyframes dialog-enter {
+    from { opacity: 0; transform: translateY(.6rem); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+@media (max-width:43rem) {
+  main:has(.hero:not([hidden])) { overflow: auto; }
+  .hero {
+    flex: 0 0 auto;
+    grid-template-rows: auto auto auto;
+    padding: clamp(1rem, 5vw, 2rem);
+    row-gap: 1rem;
+  }
+  #hero-copy { grid-row: 2; }
+  #hero-scene { grid-row: 3; width: min(100%,22rem); }
+  .hero-controls { grid-row: 1; }
+  #join-code-guest { width: 100%; }
+}
