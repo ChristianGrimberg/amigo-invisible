@@ -1,0 +1,54 @@
+:root {
+  --ink: #332823;
+  --muted: #65564e;
+  --accent: #a04422;
+  --line: #e1d5ca;
+  --paper: #fffdf9;
+  --wash: #f8ede3;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: ui-rounded, "Avenir Next", system-ui, sans-serif;
+}
+body { background: #faf6ef; color: var(--ink); }
+.site-header, .site-footer { border-color: var(--line); }
+.brand, h1, h2, h3, label { color: var(--ink); }
+.brand-mark { padding: .35rem; background: #f5d8be; border-radius: .72rem; }
+.site-footer, .site-footer a, #site-version, .privacy-page a { color: var(--muted); }
+.hero { background: var(--paper); border-color: var(--line); box-shadow: 0 12px 42px #48332110; }
+.hero::before { display: none; }
+.hero h1 { font-weight: 800; letter-spacing: -.055em; }
+.hero p { color: var(--muted); max-width: 36ch; }
+#hero-scene { width: min(100%,54vh,31rem); aspect-ratio: 1; border-radius: 28% 12% 25% 12%; overflow: hidden; background: var(--wash); }
+#story-photo { width: 100%; height: 100%; display: block; object-fit: cover; }
+#join-code-guest, #open-login, #hero-next, #run,
+button:not(.secondary,.danger,.google-button,.hero-controls button,#site-version) { background: var(--accent); color: white; }
+#join-code-guest { margin-top: 1.1rem; border-radius: 2rem; padding-inline: 1.45rem; }
+#open-login:hover, #join-code-guest:hover, #hero-next:hover { background: #843619; }
+button.secondary, #support-link, #draw-menu > summary, .account-menu > summary,
+.hero-controls > button { background: var(--wash); color: var(--ink); border-color: var(--line); }
+.hero-pages button::before { background: #bda89a; }
+.hero-pages button[aria-current]::before { background: var(--accent); }
+main > section:not(.hero), dialog, #account, #login-dialog, #profile-dialog,
+#workspace, #history, #event, #admin, #support, .privacy-page article {
+  background: var(--paper); border-color: var(--line); box-shadow: 0 10px 32px #48332110;
+}
+#workspace, #history, #event, #admin, #support, .privacy-page article { border-top-color: #c37a50; }
+.gift-card, .admin-card, .dates > div, .participant-card, .event-calendar { background: #fcf7f1; border-color: var(--line); }
+#mine .gift-card-heading a, #past .gift-card-heading a, #draw-menu nav a, #draw-menu nav button { color: var(--ink); }
+#draw-menu [aria-current="location"], #draw-menu nav a:hover { background: var(--wash); }
+input, select, textarea { color: var(--ink); border-color: #ad998a; background: white; }
+.story-icon { font-size: 0; width: 19px; height: 19px; margin-right: 8px; vertical-align: middle; background: center / contain no-repeat; }
+.icon-list.story-icon { background-image: url('../assets/story/list.svg'); }
+.icon-plus.story-icon { background-image: url('../assets/story/plus.svg'); }
+.icon-join.story-icon { background-image: url('../assets/story/join.svg'); }
+.icon-history.story-icon { background-image: url('../assets/story/history.svg'); }
+.icon-admin.story-icon { background-image: url('../assets/story/admin.svg'); }
+:focus-visible { outline: 3px solid #98431e; outline-offset: 3px; }
+@media(max-width:43rem) {
+  #hero-scene { width: min(100%,38vh,20rem); min-height: 0; }
+  .hero { row-gap: .55rem; }
+}
+@media(max-height:570px) {
+  main:has(.hero:not([hidden])) { overflow: auto; }
+  .hero { flex-shrink: 0; }
+}

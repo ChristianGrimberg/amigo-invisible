@@ -2,20 +2,20 @@ import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
 import { setupSupport } from "./support.js?v=1.4.8";
 const el = id => document.getElementById(id);
 const slides = [
-  ["¿Y si jugamos al amigo invisible?","En el chat alguien tira la idea. Esta vez, vos ponés la fecha.","gifts",""],
-  ["La invitación va al grupo","Compartís el código en el chat. Uno a uno, tus amigos se suman al sorteo.","draw","↻"],
-  ["Te tocó alguien que conocés","Ves su nombre en secreto y sonreís. Ya sabés qué elegir: ese regalo que siempre quisiste hacerle.","secret",""],
-  ["«¡Sabía que eras vos!»","Entre risas y papel de regalo, por fin podés contar por qué lo elegiste.","party","✦"]
+  ["¿Y si jugamos al amigo invisible?","En el chat alguien tira la idea. Esta vez, vos ponés la fecha.","gifts"],
+  ["La invitación va al grupo","Compartís el código en el chat. Uno a uno, tus amigos se suman al sorteo.","draw"],
+  ["Te tocó alguien que conocés","Ves su nombre en secreto y sonreís. Ya sabés qué elegir: ese regalo que siempre quisiste hacerle.","secret"],
+  ["«¡Sabía que eras vos!»","Entre risas y papel de regalo, por fin podés contar por qué lo elegiste.","party"]
 ];
 let slideIndex = 0;
 const slideButtons = [...document.querySelectorAll("[data-slide]")];
 function showSlide(index) {
   slideIndex = (index + slides.length) % slides.length;
-  const [title, description, scene, icon] = slides[slideIndex];
+  const [title, description, scene] = slides[slideIndex];
   el("hero-title").textContent = title;
   el("hero-description").textContent = description;
   el("hero-scene").dataset.scene = scene;
-  el("scene-object").textContent = icon;
+  el("story-photo").src = "./assets/story/" + scene + ".webp";
   slideButtons.forEach((button,i) => {
     if (i === slideIndex) button.setAttribute("aria-current","true");
     else button.removeAttribute("aria-current");

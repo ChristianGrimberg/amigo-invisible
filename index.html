@@ -11,14 +11,16 @@
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
 <link rel="stylesheet" href="./styles/event.css?v=1.4.7">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
+<link rel="stylesheet" href="./styles/story.css?v=1.6.0">
+<link rel="icon" href="./assets/story/gift.svg" type="image/svg+xml">
 </head>
 <body>
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
-<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list" aria-hidden="true">☷</span>Mis sorteos</a><a href="#create-panel"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Nuevo sorteo</a><button type="button" id="join-code-menu"><span class="ui-icon" aria-hidden="true">↪</span>Unirme a sorteo</button><a href="#history"><span class="ui-icon icon-history" aria-hidden="true">◷</span>Histórico</a><a id="admin-link" href="#admin" hidden><span class="ui-icon icon-admin" aria-hidden="true">⚙</span>Administración</a></nav>
+<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list story-icon" aria-hidden="true">☷</span>Mis sorteos</a><a href="#create-panel"><span class="ui-icon icon-plus story-icon" aria-hidden="true">+</span>Nuevo sorteo</a><button type="button" id="join-code-menu"><span class="ui-icon icon-join story-icon" aria-hidden="true">↪</span>Unirme a sorteo</button><a href="#history"><span class="ui-icon icon-history story-icon" aria-hidden="true">◷</span>Histórico</a><a id="admin-link" href="#admin" hidden><span class="ui-icon icon-admin story-icon" aria-hidden="true">⚙</span>Administración</a></nav>
 </details>
-<a class="brand" href="./"><span class="brand-hug" aria-hidden="true"><span></span><span></span></span>Amigo invisible</a>
+<a class="brand" href="./"><img class="brand-mark" src="./assets/story/gift.svg" alt="" width="36" height="36">Amigo invisible</a>
 </div>
 <div class="header-actions">
 <button type="button" id="open-login" hidden><span class="ui-icon icon-enter" aria-hidden="true">↪</span>Iniciar sesión</button>
@@ -113,14 +115,7 @@
     <button class="secondary" type="button" id="join-code-guest">Unirme a sorteo</button>
   </div>
   <div class="scene" id="hero-scene" data-scene="gifts" aria-hidden="true">
-    <span class="sun"></span>
-    <span class="spark spark-left"></span>
-    <span class="spark spark-right"></span>
-    <span class="ground"></span>
-    <span class="gift gift-sky"><span class="bow"></span></span>
-    <span class="gift gift-white"><span class="bow"></span></span>
-    <span class="heart">♥</span>
-    <span class="scene-object" id="scene-object"></span>
+    <img id="story-photo" src="./assets/story/gifts.webp" alt="" width="640" height="640" fetchpriority="high">
   </div>
   <div class="hero-controls" aria-label="Controles del carrusel">
     <button type="button" id="hero-prev" aria-label="Anterior">‹</button>
@@ -154,7 +149,7 @@
 <select id="mode"><option value="open">Sin límite de personas</option><option value="fixed">Cupo fijo</option></select>
 <div id="cap-field" hidden><label for="cap">Cantidad de personas</label><input id="cap" type="number" min="2" max="50" value="10"></div>
 <div class="profile-actions">
-<button id="create-submit" type="submit"><span class="ui-icon icon-plus" aria-hidden="true">+</span>Crear sorteo</button>
+<button id="create-submit" type="submit"><span class="ui-icon icon-plus story-icon" aria-hidden="true">+</span>Crear sorteo</button>
 <button id="cancel-create" class="secondary" type="button">Cancelar</button>
 </div>
 </form>
@@ -236,16 +231,16 @@
 </section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <a href="./privacidad.html">Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.5.0">v1.5.0</button></footer>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <a href="./privacidad.html">Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.0">v1.6.0</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.5.0</h2>
+<h2>v1.6.0</h2>
 <ul>
-<li>Podés consultar la política de privacidad desde el pie del sitio y antes de crear tu cuenta.</li>
+<li>El carrusel estrena cuatro fotografías del intercambio y el sitio incorpora nuevos íconos y una paleta cálida.</li>
 </ul>
 </section>
 </dialog>
@@ -258,6 +253,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <div id="site-notice" class="site-notice" popover="manual" hidden>
 <span class="notice-icon" aria-hidden="true"></span><div class="notice-text"><strong></strong><p></p></div>
 </div>
-<script type="module" src="./scripts/app.js?v=1.4.9"></script>
+<script type="module" src="./scripts/app.js?v=1.6.0"></script>
 </body>
 </html>
