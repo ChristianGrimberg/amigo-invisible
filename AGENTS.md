@@ -12,4 +12,4 @@ Aplicá esta regla a cada mejora que cree o modifique una lectura de Supabase, i
 
 En `scripts/support.js`, Soporte y Administración envían `p_offset` a sus RPC y navegan en bloques de 20. La medición de espacio es un dato agregado.
 
-En `scripts/app.js`, `amigo_list` todavía alimenta Mis sorteos, Histórico y el selector de soporte con una sola respuesta. Al modificar ese flujo, separá los consumidores y aplicá el filtro vigente/histórico antes del límite en Supabase. En el detalle, revisá por separado el total y la página visible de participantes para conservar el contador y los permisos.
+Mis sorteos, Histórico y el selector de soporte usan `amigo_list_page`. En `supabase/sorteos-paginados.sql`, mantené el filtro de pertenencia y la clasificación por fecha argentina y sorteo realizado antes del orden y la paginación. Soporte recibe solo identificador y título de sorteos vigentes. Conservá el desempate por identificador y probá las tres vistas al cambiar este flujo.

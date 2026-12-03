@@ -136,6 +136,7 @@
 <h2 id="mine-title" tabindex="-1">Mis sorteos</h2>
 <p id="mine-empty" hidden>No tenés sorteos activos.</p>
 <ul id="mine"></ul>
+<div class="profile-actions" id="workspace-draw-pages" hidden><button type="button" class="secondary" id="workspace-draw-prev">Sorteos anteriores</button><button type="button" class="secondary" id="workspace-draw-next">Sorteos siguientes</button></div>
 </section>
 <section id="create-panel" hidden aria-labelledby="create-title">
 <h2 id="create-title">Crear un nuevo sorteo</h2>
@@ -161,6 +162,7 @@
 <h2 id="history-title" tabindex="-1">Histórico</h2>
 <p id="history-empty" hidden>Todavía no tenés sorteos finalizados.</p>
 <ul id="past"></ul>
+<div class="profile-actions" id="history-draw-pages" hidden><button type="button" class="secondary" id="history-draw-prev">Sorteos anteriores</button><button type="button" class="secondary" id="history-draw-next">Sorteos siguientes</button></div>
 </section>
 <dialog id="event" aria-labelledby="event-title">
 <div class="event-heading">
@@ -215,6 +217,7 @@
 <h2 id="support-title" tabindex="-1">Soporte</h2>
 <form id="support-form" class="nested">
 <label for="support-event">Sorteo relacionado</label><select id="support-event"><option value="">Consulta general</option></select>
+<div class="profile-actions" id="support-draw-pages" hidden><button type="button" class="secondary" id="support-draw-prev">Sorteos anteriores</button><button type="button" class="secondary" id="support-draw-next">Sorteos siguientes</button></div>
 <label for="support-subject">Asunto</label><input id="support-subject" maxlength="100" required>
 <label for="support-message">Contanos qué necesitás</label><textarea id="support-message" rows="4" maxlength="2000" required></textarea>
 <button>Enviar pedido</button>
@@ -241,6 +244,7 @@
 <section id="current-release">
 <h2>v1.4.8</h2>
 <ul>
+<li>Mis sorteos, Histórico y el selector de soporte cargan hasta 20 sorteos por página.</li>
 <li>La revisión de cambios incorpora un control de paginación y de los datos que solicita cada pantalla.</li>
 </ul>
 </section>
@@ -254,6 +258,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <div id="site-notice" class="site-notice" popover="manual" hidden>
 <span class="notice-icon" aria-hidden="true"></span><div class="notice-text"><strong></strong><p></p></div>
 </div>
-<script type="module" src="./scripts/app.js?v=1.4.7-avisos"></script>
+<script type="module" src="./scripts/app.js?v=1.4.8"></script>
 </body>
 </html>

@@ -44,9 +44,9 @@ function fixture() {
     window, document, location:{hash:""}, el:id=>nodes[id],
     uuid:/^[0-9a-f-]{36}$/i,
     signedIn:true, adminAllowed:false, current:null, shown:null, currentUser:"A",
-    activeView:null, supportUI:{show:view=>views.push(view),events(){}},
-    rpc(name) {
-      return new Promise(resolve=>calls.push({name,resolve}));
+    activeView:"#workspace", supportUI:{show:view=>views.push(view),events(){}},
+    rpc(name,args) {
+      return new Promise(resolve=>calls.push({name,args,resolve}));
     },
     drawCard: event => ({id:event.id,historical:event.historical}),
     closeReveal(){}, render(){},
@@ -106,19 +106,35 @@ test("el hash de administración no abre vistas privadas sin permisos",()=>{
 });
 
 const flush = () => new Promise(resolve=>setImmediate(resolve));
-test("la consulta periódica reclasifica ambos listados sin un sorteo abierto",async ()=>{
-  const {ctx,nodes,take} = fixture();
-  assert.equal(ctx.interval.ms,30000);
+test("cada vista solicita su filtro y el refresco conserva la página",async ()=>{
+  const {ctx,nodes,take,window} = fixture();
   ctx.interval.fn();
-  take("list").resolve([{id:"entrega",historical:false},{id:"pendiente",historical:false}]);
+  const first = take("list_page");
+  assert.equal(first.args.p_view,"workspace");
+  first.resolve({rows:Array.from({length:20},(_,id)=>({id})),has_more:true});
   await flush();
-  assert.deepEqual(Array.from(nodes.mine.children,card=>card.id),["entrega","pendiente"]);
+  nodes["workspace-draw-next"].click();
+  const next = take("list_page");
+  assert.equal(next.args.p_offset,20);
+  next.resolve({rows:[{id:"último"}],has_more:false});
+  await flush();
+  assert.equal(nodes["workspace-draw-next"].disabled,true);
   ctx.interval.fn();
-  take("list").resolve([{id:"entrega",historical:true},{id:"pendiente",historical:false}]);
+  const refresh = take("list_page");
+  assert.equal(refresh.args.p_offset,20);
+  for (const view of ["history","support"]) {
+    ctx.location.hash="#"+view;
+    window.hashchange();
+    const call = take("list_page");
+    assert.equal(call.args.p_view,view);
+    assert.equal(call.args.p_offset,0);
+    call.resolve({rows:[],has_more:false});
+    await flush();
+    assert.equal(nodes[view+"-draw-pages"].hidden,true);
+  }
+  refresh.resolve({rows:[{id:"tardío"}],has_more:false});
   await flush();
-  assert.deepEqual(Array.from(nodes.past.children,card=>card.id),["entrega"]);
-  assert.deepEqual(Array.from(nodes.mine.children,card=>card.id),["pendiente"]);
-  assert.equal(nodes["history-empty"].hidden,true);
+  assert.equal(nodes.mine.children[0].id,"último");
 });
 
 test("volver a la pestaña reconsulta la lista y el detalle",async ()=>{
@@ -130,27 +146,27 @@ test("volver a la pestaña reconsulta la lista y el detalle",async ()=>{
   document.hidden=false;
   document.visibilitychange();
   take("event_detail").resolve({});
-  take("list").resolve([{id:"entrega",historical:true}]);
+  take("list_page").resolve({rows:[{id:"entrega",historical:true}],has_more:false});
   await flush();
-  assert.equal(nodes.past.children[0].id,"entrega");
+  assert.equal(nodes.mine.children[0].id,"entrega");
 });
 
 test("una respuesta vieja no revierte el histórico ni pinta datos tras cerrar sesión",async ()=>{
   const {ctx,take,nodes} = fixture();
   ctx.interval.fn();
-  const old=take("list");
+  const old=take("list_page");
   ctx.interval.fn();
-  take("list").resolve([{id:"entrega",historical:true}]);
+  take("list_page").resolve({rows:[{id:"entrega",historical:true}],has_more:false});
   await flush();
-  old.resolve([{id:"entrega",historical:false}]);
+  old.resolve({rows:[{id:"anterior"}],has_more:false});
   await flush();
-  assert.equal(nodes.past.children[0].id,"entrega");
+  assert.equal(nodes.mine.children[0].id,"entrega");
   ctx.interval.fn();
   ctx.signedIn=false;
   ctx.currentUser=null;
-  take("list").resolve([{id:"dato-tardio",historical:true}]);
+  take("list_page").resolve({rows:[{id:"dato-tardio",historical:true}],has_more:false});
   await flush();
-  assert.equal(nodes.past.children[0].id,"entrega");
+  assert.equal(nodes.mine.children[0].id,"entrega");
 });
 
 test("el calendario alinea las semanas de lunes a domingo y marca los hitos", () => {
@@ -273,7 +289,7 @@ test("la invitación corta se resuelve antes de consultar el detalle", async () 
   ctx.current = "ABCDEF123456";
   const id = "2f214674-e609-4b38-907f-ae1b5e499686";
   const loading = ctx.interval.fn();
-  take("list").resolve([]);
+  take("list_page").resolve({rows:[],has_more:false});
   take("resolve_code").resolve(id);
   await flush();
   take("event_detail").resolve({});

@@ -19,3 +19,5 @@ Ejecutá `node --test tests/*.test.cjs` desde la raíz. Las pruebas usan respues
 Para habilitar el calendario del sorteo y su lista de participantes, aplicar `supabase/detalle-sorteo.sql` después de instalar `supabase/sorteos.sql` y antes de desplegar el frontend. La lista devuelve únicamente nombres y solo a la persona organizadora o a quienes ya están inscriptos.
 
 Para mostrar avatares de perfil a las mismas personas autorizadas, aplicar después `supabase/avatares-participantes.sql` con `supabase/perfil.sql` ya instalado.
+
+Antes de publicar el cliente con listados paginados, aplicá `supabase/sorteos-paginados.sql` después de `supabase/codigos-de-sorteo.sql`. La RPC anterior sigue disponible para clientes previos.
