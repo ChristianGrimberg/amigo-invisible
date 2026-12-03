@@ -4,7 +4,7 @@ Describí qué cambia para el usuario o para el mantenimiento del proyecto.
 
 ## Revisión de datos
 
-Indicá las consultas afectadas o explicá por qué el cambio no modifica lecturas. Para cada colección, describí el filtro de acceso, los campos devueltos, el orden y el límite aplicado en el servidor. Incluí qué vuelve a consultar el sitio al refrescar.
+<!-- Empezá con «Sin cambios de lectura.» y explicá el motivo, o con «Consultas modificadas.» y detallá filtros de acceso, campos, orden, límite en servidor, refresco y pruebas. -->
 
 ## Verificación
 
