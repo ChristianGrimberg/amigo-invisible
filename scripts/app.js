@@ -48,7 +48,7 @@ let adminAllowed = false;
 let supportUI;
 let activeView;
 let enterDrawList;
-const drawMenu = el("draw-menu");
+const quickNav = el("quick-nav");
 const eventDialog = el("event");
 let eventFromList = false;
 function showDrawView() {
@@ -71,7 +71,7 @@ function showDrawView() {
     else link.removeAttribute("aria-current");
   }
 }
-const viewLinks = [...drawMenu.querySelectorAll("nav a"), el("support-link")];
+const viewLinks = [...quickNav.querySelectorAll("a"), el("support-link"), el("admin-link")];
 const viewFocus = {
   "#history":"history-title", "#workspace":"mine-title", "#support":"support-title",
   "#admin":"admin-title", "#create-panel":"title"
@@ -92,7 +92,7 @@ for (const link of viewLinks) {
     if (event.defaultPrevented || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    drawMenu.open = false;
+    el("account-menu").open = false;
     focusOnHash = link.hash;
     if (location.hash === link.hash) syncHashView();
     else location.hash = link.hash;
@@ -138,11 +138,11 @@ profileDialog.addEventListener("close",() => {
   if (!accountMenu.hidden) accountMenu.querySelector("summary").focus();
 });
 document.addEventListener("click", event => {
-  for (const menu of [accountMenu,drawMenu]) {
+  for (const menu of [accountMenu]) {
     if (menu.open && !menu.contains(event.target)) menu.open = false;
   }
 });
-for (const menu of [accountMenu,drawMenu]) menu.addEventListener("keydown", event => {
+for (const menu of [accountMenu]) menu.addEventListener("keydown", event => {
   if (event.key !== "Escape" || !menu.open) return;
   event.preventDefault();
   menu.open = false;
@@ -423,7 +423,7 @@ try {
     if (!manual) el("email").value = event.email ?? "";
     el("personal").hidden = !event.recipient;
     if (previousRecipient !== event.recipient || !el("personal").firstChild) {
-      el("personal").replaceChildren(...(event.recipient ? [revealControl(current)] : []));
+      el("personal").replaceChildren(...(event.recipient ? [revealControl(current,event.drawn && event.gift > event.today)] : []));
     }
     el("all").hidden = !event.pairs;
     el("pairs").replaceChildren(...(event.pairs ?? []).map(([giver,receiver]) => {
@@ -487,12 +487,18 @@ try {
     return rain;
   }
 
-  function revealControl(eventId) {
+  const seenAssignments = new Set();
+  function revealControl(eventId, highlight) {
+    const seenKey = "amigo-assignment-seen:" + currentUser + ":" + eventId;
+    let seen = seenAssignments.has(seenKey);
+    try { seen ||= localStorage.getItem(seenKey) === "1"; } catch {}
+
     const box = document.createElement("div");
     box.className = "gift-secret";
     const eye = document.createElement("button");
     eye.type = "button";
     eye.className = "secondary gift-reveal-button";
+    if (highlight && !seen) eye.dataset.unseenAssignment = seenKey;
     eye.append(svgIcon(["M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z","M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"]),"Presioná acá para ver quién te tocó");
     const caption = document.createElement("div");
     caption.className = "secret-name";
@@ -522,6 +528,11 @@ try {
           return;
         }
         if (!recipient?.name) throw new Error("Asignación no disponible");
+        seenAssignments.add(seenKey);
+        try { localStorage.setItem(seenKey,"1"); } catch {}
+        for (const button of document.querySelectorAll("[data-unseen-assignment]")) {
+          if (button.dataset.unseenAssignment === seenKey) delete button.dataset.unseenAssignment;
+        }
         const avatar = document.createElement(recipient.avatar ? "img" : "span");
         avatar.className = "recipient-avatar";
         if (recipient.avatar) {
@@ -635,7 +646,7 @@ try {
       badges.append(badge);
     }
     card.append(header,badges);
-    if (event.has_recipient) card.append(revealControl(event.id));
+    if (event.has_recipient) card.append(revealControl(event.id,event.drawn && !event.historical));
     return card;
   }
 
@@ -754,7 +765,6 @@ try {
   const joinCodeDialog = el("join-code-dialog");
   for (const id of ["join-code-menu","join-code-guest"]) {
     el(id).addEventListener("click",() => {
-      drawMenu.open = false;
 
       joinCodeDialog.showModal();
     });
@@ -1044,7 +1054,6 @@ try {
       adminAllowed = false;
       el("admin-link").hidden = true;
       supportUI.reset();
-      drawMenu.open = false;
       accountMenu.open = false;
       el("join").reset();
       shown = null;
@@ -1073,7 +1082,6 @@ try {
     signedIn = Boolean(session);
     hero.hidden = signedIn;
     scheduleRotation();
-    drawMenu.hidden = !signedIn;
     accountMenu.hidden = !signedIn;
     showDrawView();
     el("profile").hidden = !signedIn;

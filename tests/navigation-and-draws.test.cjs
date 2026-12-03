@@ -34,7 +34,8 @@ function fixture() {
   const links = [...html.matchAll(/<a[^>]*href="(#[^"]+)"/g)]
     .filter(([,hash])=>["#history","#workspace","#create-panel","#admin","#support"].includes(hash))
     .map(([,hash])=>Object.assign(hash === "#support" ? nodes["support-link"] : node(),{hash}));
-  nodes["draw-menu"].querySelectorAll = () => links.filter(link=>link.hash !== "#support");
+  nodes["quick-nav"].querySelectorAll = () => links.filter(link=>!["#support","#admin"].includes(link.hash));
+  nodes["admin-link"].hash = "#admin";
   const window = node();
   const document = node();
   document.hidden = false;
@@ -54,7 +55,7 @@ function fixture() {
   };
   ctx.setInterval = (fn,ms) => {ctx.interval={fn,ms};};
   runInNewContext([
-    between('const drawMenu =','const root ='),
+    between('const quickNav =','const root ='),
     between('  let eventRequest =','  const svgIcon ='),
     between('  let listVersion =','  function errorText'),
     between('  function refreshVisibleDraws()','\n} catch {\n  hero.hidden')
@@ -208,8 +209,8 @@ test("el calendario alinea las semanas de lunes a domingo y marca los hitos", ()
 });
 
 test("el menú muestra las etiquetas nuevas y copiar tiene un nombre accesible", () => {
-  assert.match(html, /href="#workspace"[^>]*>[^]*?<\/span>Mis sorteos<\/a>/);
-  assert.match(html, /href="#create-panel"[^>]*>[^]*?<\/span>Nuevo sorteo<\/a>/);
+  assert.match(html, /href="#workspace"[^>]*>[^]*?<img[^>]*>Mis sorteos<\/a>/);
+  assert.match(html, /href="#create-panel"[^>]*>[^]*?<img[^>]*>Nuevo<\/a>/);
   assert.match(html, /id="invite" readonly>\s*<button id="copy"[^>]*aria-label="Copiar enlace"[^]*?<\/span><\/button>/);
 });
 

@@ -189,3 +189,48 @@ body:has(#create-panel:not([hidden])) .quick-nav a[href="#create-panel"],
 @media (min-width: 35rem) {
   #mine, #past { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+body:has(#account-menu:not([hidden])) .quick-nav {
+  background: var(--wash);
+  border: 1px solid var(--line);
+}
+.quick-nav a, .quick-nav #join-code-menu {
+  color: var(--ink);
+  font-size: .76rem;
+}
+.quick-nav img { filter: none; }
+.quick-nav #join-code-menu {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.quick-nav [aria-current="location"], .quick-nav a:hover, .quick-nav #join-code-menu:hover {
+  background: #bce7dd;
+}
+#account #admin-link { align-self: center; color: var(--ink); }
+#login-dialog { padding: clamp(1rem, 4vw, 1.75rem); border-top: .3rem solid #65b6a5; }
+#login-dialog input { background: #f5fbfa; }
+#login-dialog .profile-actions > button { flex: 1 1 9rem; }
+.gift-card-heading h3 {
+  font-size: clamp(1.35rem, 4.7vw, 1.9rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.gift-reveal-button[data-unseen-assignment] { border: 2px solid #388b7b; }
+@media (prefers-reduced-motion: no-preference) {
+  .gift-reveal-button[data-unseen-assignment]:not(:disabled) {
+    animation: assignment-glow 2.4s ease-in-out infinite;
+  }
+  @keyframes assignment-glow {
+    0%, 100% { box-shadow: 0 0 0 0 #388b7b22; }
+    50% { box-shadow: 0 0 0 .25rem #388b7b55; }
+  }
+}
+.site-footer { justify-content: space-between; }
+body:has(#account-menu:not([hidden])) .quick-nav a[aria-current="location"] { background: #bce7dd; }

@@ -11,15 +11,12 @@
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
 <link rel="stylesheet" href="./styles/event.css?v=1.4.7">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
-<link rel="stylesheet" href="./styles/story.css?v=1.6.3">
+<link rel="stylesheet" href="./styles/story.css?v=1.6.4">
 <link rel="icon" href="./assets/story/gift.svg" type="image/svg+xml">
 </head>
 <body>
 <header class="site-header">
 <div class="brand-group">
-<details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
-<nav aria-label="Sorteos"><a href="#workspace"><span class="ui-icon icon-list story-icon" aria-hidden="true">☷</span>Mis sorteos</a><a href="#create-panel"><span class="ui-icon icon-plus story-icon" aria-hidden="true">+</span>Nuevo sorteo</a><button type="button" id="join-code-menu"><span class="ui-icon icon-join story-icon" aria-hidden="true">↪</span>Unirme a sorteo</button><a href="#history"><span class="ui-icon icon-history story-icon" aria-hidden="true">◷</span>Histórico</a><a id="admin-link" href="#admin" hidden><span class="ui-icon icon-admin story-icon" aria-hidden="true">⚙</span>Administración</a></nav>
-</details>
 <a class="brand" href="./"><img class="brand-mark" src="./assets/story/gift.svg" alt="" width="36" height="36">Amigo invisible</a>
 </div>
 <div class="header-actions">
@@ -38,7 +35,7 @@
 <div id="avatar-initial" class="avatar" aria-hidden="true"></div>
 <p><strong id="profile-name"></strong><br><span id="profile-email" class="profile-email"></span></p>
 
-<div class="profile-actions account-actions"><button type="button" id="open-profile" class="secondary"><span class="ui-icon icon-edit" aria-hidden="true">✎</span>Editar perfil</button><button type="button" id="google-logout" class="secondary" hidden><span class="ui-icon icon-exit" aria-hidden="true">↗</span>Cerrar sesión</button></div>
+<div class="profile-actions account-actions"><a id="admin-link" href="#admin" hidden><span class="ui-icon icon-admin story-icon" aria-hidden="true">⚙</span>Administración</a><button type="button" id="open-profile" class="secondary"><span class="ui-icon icon-edit" aria-hidden="true">✎</span>Editar perfil</button><button type="button" id="google-logout" class="secondary" hidden><span class="ui-icon icon-exit" aria-hidden="true">↗</span>Cerrar sesión</button></div>
 
 </div>
 </section>
@@ -84,7 +81,6 @@
 </svg><span>Continuar con Google</span></button>
 <div class="profile-actions"><button type="submit" id="email-submit">Iniciar sesión</button><button type="button" id="auth-mode" class="secondary">Crear una cuenta</button></div>
 </form>
-<p><a href="./privacidad.html" data-privacy>Política de privacidad</a></p>
 </dialog>
 <dialog id="join-code-dialog" aria-labelledby="join-code-title">
 <div class="dialog-heading"><h2 id="join-code-title">Unirme a sorteo</h2><button type="button" id="close-join-code" class="secondary" aria-label="Cerrar">×</button></div>
@@ -231,25 +227,26 @@
 </section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<nav class="quick-nav" aria-label="Accesos rápidos">
+<nav id="quick-nav" class="quick-nav" aria-label="Accesos rápidos">
 <a href="#workspace"><img src="./assets/story/list.svg" alt="">Mis sorteos</a>
 <a href="#create-panel"><img src="./assets/story/plus.svg" alt="">Nuevo</a>
+<button type="button" id="join-code-menu"><img src="./assets/story/join.svg" alt="">Unirme</button>
 <a href="#history"><img src="./assets/story/history.svg" alt="">Histórico</a>
 </nav>
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad">×</button></div>
 <div id="privacy-content"></div>
 </dialog>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.3">v1.6.3</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.4">v1.6.4</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.6.3</h2>
+<h2>v1.6.4</h2>
 <ul>
-<li>La portada se ajusta a la pantalla del móvil y permite recorrer el carrusel sin desplazamiento vertical.</li>
+<li>Navegación simplificada, acceso renovado y un aviso visual para asignaciones sin abrir.</li>
 </ul>
 </section>
 </dialog>
@@ -285,6 +282,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <div id="site-notice" class="site-notice" popover="manual" hidden>
 <span class="notice-icon" aria-hidden="true"></span><div class="notice-text"><strong></strong><p></p></div>
 </div>
-<script type="module" src="./scripts/app.js?v=1.6.0"></script>
+<script type="module" src="./scripts/app.js?v=1.6.4"></script>
 </body>
 </html>
