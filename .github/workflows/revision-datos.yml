@@ -1,0 +1,25 @@
+name: Revisión de datos
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions: {}
+jobs:
+  declaracion:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comprobar la revisión de datos del PR
+        shell: python
+        run: |
+          import json
+          import os
+          import re
+          import sys
+
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+              body = json.load(event)["pull_request"]["body"] or ""
+          body = re.sub(r"<!--.*?-->", "", body, flags=re.S).replace("\r\n", "\n")
+          section = re.search(r"(?ms)^## Revisión de datos[ \t]*\n(.*?)(?=^#{1,2} |\Z)", body)
+          review = section.group(1).strip() if section else ""
+          if not re.fullmatch(r"(Sin cambios de lectura|Consultas modificadas)\.\s+.*\w.*", review, re.S):
+              sys.exit("Completá la sección «Revisión de datos» con la declaración y su explicación según la plantilla.")
