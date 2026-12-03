@@ -99,6 +99,7 @@ main:has(.hero:not([hidden])) { overflow: hidden; }
 }
 .hero-controls { grid-row: 1; }
 #hero-copy { grid-row: 2; }
+#hero-description { max-width: none; }
 .hero h1 { font-size: clamp(1.6rem, min(8vw, 6dvh), 3rem); }
 #join-code-guest { width: 100%; margin-top: clamp(.4rem, 1.5dvh, 1rem); }
 #hero-scene {
@@ -114,6 +115,7 @@ main:has(.hero:not([hidden])) { overflow: hidden; }
   #hero-copy, #hero-scene { grid-row: 1; }
   .hero-controls { grid-row: 2; }
   #join-code-guest { width: auto; }
+  #hero-description { max-width: 36ch; }
 }
 @media (max-height:28rem) {
   .hero h1 { font-size: clamp(1.2rem, 6dvh, 1.65rem); }
