@@ -1,0 +1,33 @@
+name: Notas de versión
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verificar-notas:
+    name: Verificar notas de versión
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Comprobar la versión y sus notas
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          extract_notes() {
+            sed -n '/^<section id="current-release">$/,/^<\/section>$/p'
+          }
+          previous=$(git show "$BASE_SHA:index.html" | extract_notes)
+          current=$(git show "$HEAD_SHA:index.html" | extract_notes)
+          if [ "$previous" = "$current" ]; then
+            echo "::error::Actualizá las notas de la versión antes de integrar el PR."
+            exit 1
+          fi
+          version=$(sed -nE 's/.*id="site-version"[^>]*>(v[0-9]+\.[0-9]+\.[0-9]+)<.*/\1/p' index.html)
+          if [ -z "$version" ] || [ "$(printf '%s\n' "$current" | grep '<h2>')" != "<h2>$version</h2>" ]; then
+            echo "::error::Incluí únicamente las notas de la versión que figura en el pie."
+            exit 1
+          fi

@@ -1,4 +1,5 @@
-import { setupSupport } from "./support.js?v=1.4.6";
+import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
+import { setupSupport } from "./support.js?v=1.4.7-avisos";
 const el = id => document.getElementById(id);
 const slides = [
   ["Amigo invisible", "Un regalo sorpresa para celebrar la amistad.", "gifts", ""],
@@ -122,25 +123,17 @@ const until = (date,today) => {
   return displayDate(date) + (days === 1 ? " · Falta 1 día" : " · Faltan " + days + " días");
 };
 
-function profileFeedback(message) {
-  el("profile-message").textContent = message;
-  el("profile-message").hidden = !message;
-}
 const accountMenu = el("account-menu");
 const profileDialog = el("profile-dialog");
 el("open-profile").addEventListener("click",() => {
   accountMenu.open = false;
-  profileFeedback("");
+
   profileDialog.showModal();
 });
 el("close-profile").addEventListener("click",() => profileDialog.close());
 profileDialog.addEventListener("close",() => {
   if (!accountMenu.hidden) accountMenu.querySelector("summary").focus();
 });
-function accountFeedback(message) {
-  el("account-message").textContent = message;
-  el("account-message").hidden = !message;
-}
 document.addEventListener("click", event => {
   for (const menu of [accountMenu,drawMenu]) {
     if (menu.open && !menu.contains(event.target)) menu.open = false;
@@ -153,12 +146,7 @@ for (const menu of [accountMenu,drawMenu]) menu.addEventListener("keydown", even
   menu.querySelector("summary").focus();
 });
 
-function feedback(message) {
-  el("message").textContent = message;
-  el("feedback").hidden = !message;
-  el("event-feedback").textContent = eventDialog.open ? message : "";
-  el("event-feedback").hidden = !(eventDialog.open && message);
-}
+const feedback = createNotifier(el("site-notice"));
 const shiftDate = (date,days) => new Date(dateTime(date) + days * ms).toISOString().slice(0,10);
 function validCreateDates(close,gift,today) {
   return Boolean(close && gift && close > today && close < gift);
@@ -173,7 +161,7 @@ let currentUser = null;
 let manual = false;
 let shown = null;
 const usernameDomain = "@amigo-invisible.invalid";
-const status = el("auth-status");
+
 const loginDialog = el("login-dialog");
 let registering = false;
 function setLoginMode(createAccount) {
@@ -191,7 +179,7 @@ function setLoginMode(createAccount) {
   repeat.disabled = !createAccount;
   repeat.required = createAccount;
   el("repeat-password-field").hidden = !createAccount;
-  status.textContent = createAccount ? "Usá un nombre de usuario de 3 a 30 caracteres y una contraseña de al menos 8." : "";
+  if (createAccount) feedback("Usá un nombre de usuario de 3 a 30 caracteres y una contraseña de al menos 8.");
 }
 el("open-login").addEventListener("click",() => loginDialog.showModal());
 el("close-login").addEventListener("click",() => loginDialog.close());
@@ -554,7 +542,7 @@ try {
       } catch {
         if (!active) return;
         closeReveal();
-        caption.textContent = "No pudimos mostrar la asignación. Volvé a intentar.";
+        feedback("No pudimos mostrar la asignación. Volvé a intentar.","error");
       }
     });
     box.append(eye,caption);
@@ -604,7 +592,7 @@ try {
       calendarMonth = null;
       el("participants").hidden = true;
       eventFromList = true;
-      loadEvent().catch(problem => feedback(errorText(problem)));
+      loadEvent().catch(problem => feedback(errorText(problem),"error"));
     });
 
     const share = document.createElement("button");
@@ -617,10 +605,10 @@ try {
         if (navigator.share) await navigator.share({title:event.title,url:link.href});
         else {
           await navigator.clipboard.writeText(link.href);
-          feedback("Enlace copiado.");
+          feedback("Enlace copiado.","success");
         }
       } catch (error) {
-        if (error.name !== "AbortError") feedback("No pudimos compartir el enlace. Podés copiarlo desde el detalle.");
+        if (error.name !== "AbortError") feedback("No pudimos compartir el enlace. Podés copiarlo desde el detalle.","error");
       }
     });
 
@@ -725,20 +713,16 @@ try {
   async function action(button, work) {
     if (button.disabled) return;
     button.disabled = true;
-    const report = loginDialog.contains(button) ? message => {
-      status.textContent = message;
-    } : profileDialog.contains(button) ? profileFeedback : accountMenu.contains(button) ? accountFeedback : feedback;
-    report("");
-    try { await work(); } catch (error) { report(errorText(error)); }
+    feedback("");
+    try { await work(); } catch (error) { feedback(errorText(error),"error"); }
     finally { button.disabled = false; }
   }
 
   const joinCodeDialog = el("join-code-dialog");
-  const joinCodeMessage = el("join-code-message");
   for (const id of ["join-code-menu","join-code-guest"]) {
     el(id).addEventListener("click",() => {
       drawMenu.open = false;
-      joinCodeMessage.hidden = true;
+
       joinCodeDialog.showModal();
     });
   }
@@ -747,10 +731,9 @@ try {
     event.preventDefault();
     const code = normalizeDrawCode(el("join-code").value);
     const button = event.submitter;
-    joinCodeMessage.hidden = true;
+
     if (!code) {
-      joinCodeMessage.textContent = "Ingresá los 12 caracteres del código del sorteo.";
-      joinCodeMessage.hidden = false;
+      feedback("Ingresá los 12 caracteres del código del sorteo.","error");
       return;
     }
     if (button.disabled) return;
@@ -761,8 +744,7 @@ try {
       }
       location.assign(eventLink(code));
     } catch (error) {
-      joinCodeMessage.textContent = errorText(error);
-      joinCodeMessage.hidden = false;
+      feedback(errorText(error),"error");
     } finally {
       button.disabled = false;
     }
@@ -823,7 +805,7 @@ try {
         return;
       }
       el("join").reset();
-      feedback(manual ? "Persona agregada." : "Inscripción confirmada.");
+      feedback(manual ? "Persona agregada." : "Inscripción confirmada.","success");
       await Promise.all([loadEvent(),loadMine()]);
     });
   });
@@ -832,11 +814,11 @@ try {
     action(el("run"),async () => {
       await rpc("draw",{p_event:current});
       await loadEvent();
-      feedback("Sorteo realizado.");
+      feedback("Sorteo realizado.","success");
     });
   });
   el("copy").addEventListener("click",async () => {
-    try { await navigator.clipboard.writeText(el("invite").value); feedback("Enlace copiado."); }
+    try { await navigator.clipboard.writeText(el("invite").value); feedback("Enlace copiado.","success"); }
     catch { el("invite").focus(); el("invite").select(); feedback("Enlace seleccionado para copiar."); }
   });
 
@@ -924,7 +906,7 @@ try {
     profile = {display_name:displayName,avatar};
     el("avatar-file").value = "";
     renderProfile(user,profile);
-    profileFeedback("Perfil guardado.");
+    feedback("Perfil guardado.","success");
   }
 
   function checkIdle() {
@@ -1035,10 +1017,10 @@ try {
     if (nextUser !== currentUser) {
       clearTimeout(inactivityTimer);
       profile = null;
-      profileFeedback("");
+
       el("profile-form").reset();
       if (profileDialog.open) profileDialog.close();
-      accountFeedback("");
+
       el("account-delete").open = false;
       el("delete-confirm").value = "";
       el("delete-account").disabled = true;
@@ -1062,15 +1044,12 @@ try {
     if (signedIn && !checkIdle()) return;
     if (session) {
       renderProfile(session.user,null);
-      setTimeout(() => loadProfile(session.user).catch(problem => feedback(errorText(problem))),0);
+      setTimeout(() => loadProfile(session.user).catch(problem => feedback(errorText(problem),"error")),0);
     }
     el("open-login").hidden = signedIn;
     if (signedIn && loginDialog.open) loginDialog.close();
     el("google-logout").hidden = !signedIn;
-    status.textContent = signedIn ? "" :
-      oauthError || error ? "No se pudo completar el acceso. Volvé a intentar." :
-      "";
-    if (status.textContent && !loginDialog.open) feedback(status.textContent);
+    if (!signedIn && (oauthError || error)) feedback("No se pudo completar el acceso. Volvé a intentar.","error");
     if (signedIn) setTimeout(() => {
       if (!signedIn) return;
       const user = currentUser;
@@ -1080,13 +1059,13 @@ try {
         el("admin-link").hidden = !adminAllowed;
         showDrawView();
       }).catch(() => {});
-      Promise.all([loadMine(),loadEvent()]).catch(problem => feedback(errorText(problem)));
+      Promise.all([loadMine(),loadEvent()]).catch(problem => feedback(errorText(problem),"error"));
     },0);
   }
   refreshSession(data.session);
   if (!signedIn && normalizeDrawCode(current) && !oauthError) {
     loginDialog.showModal();
-    status.textContent = "Iniciá sesión para abrir el sorteo e inscribirte si hay lugar.";
+    feedback("Iniciá sesión para abrir el sorteo e inscribirte si hay lugar.","info");
   }
   client.auth.onAuthStateChange((event,session) => {
     if (event !== "INITIAL_SESSION" && (session?.user?.id ?? null) !== currentUser) refreshSession(session);
@@ -1099,11 +1078,11 @@ try {
     const username = el("login-username").value.trim().toLowerCase();
     const password = el("login-password").value;
     if (!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(username)) {
-      status.textContent = "Ingresá entre 3 y 30 caracteres. Podés usar letras sin acento, números, guiones y guiones bajos.";
+      feedback("Ingresá entre 3 y 30 caracteres. Podés usar letras sin acento, números, guiones y guiones bajos.","error");
       return;
     }
     if (isRegistration && new TextEncoder().encode(password).length > 72) {
-      status.textContent = "Elegí una contraseña más corta.";
+      feedback("Elegí una contraseña más corta.","error");
       return;
     }
     action(event.submitter,async () => {
@@ -1125,7 +1104,7 @@ try {
           setLoginMode(false);
           el("login-username").value = username;
           el("login-password").focus();
-          status.textContent = "Cuenta creada. Ingresá con tu usuario y contraseña.";
+          feedback("Cuenta creada. Ingresá con tu usuario y contraseña.","success");
         } else {
           const {error} = await client.auth.signInWithPassword({email:username+usernameDomain,password});
           if (error) throw new Error("No pudimos iniciar sesión. Revisá el usuario y la contraseña.");
@@ -1162,5 +1141,5 @@ try {
 } catch {
   hero.hidden = false;
   scheduleRotation();
-  feedback("El inicio de sesión no está disponible en este momento.");
+  feedback("El inicio de sesión no está disponible en este momento.","error");
 }

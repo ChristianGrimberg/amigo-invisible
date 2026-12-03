@@ -1,0 +1,71 @@
+.site-notice {
+  --notice-accent: #18588d;
+  --notice-bg: #eff8ff;
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  box-sizing: border-box;
+  width: min(25rem, calc(100% - 2rem));
+  margin: 0;
+  padding: .85rem 1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem;
+  color: var(--notice-accent);
+  background: var(--notice-bg);
+  border: 1px solid currentColor;
+  border-inline-start-width: .35rem;
+  border-radius: .9rem;
+  box-shadow: 0 .55rem 1.7rem #173f6533;
+}
+.site-notice[hidden] { display: none; }
+.site-notice[data-type="error"] { --notice-accent: #92263a; --notice-bg: #fff1f4; }
+.site-notice[data-type="success"] { --notice-accent: #165f42; --notice-bg: #effbf3; }
+.notice-icon {
+  flex: 0 0 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  background: var(--notice-accent);
+  color: white;
+  border-radius: 50%;
+  font-weight: 800;
+}
+.notice-text { overflow-wrap: anywhere; }
+.notice-text p { margin: .15rem 0 0; }
+
+#site-version { all: unset; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+#site-version:hover { text-decoration: underline; }
+#site-version:focus-visible { outline: 2px solid #18588d; outline-offset: 3px; }
+#release-notes {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid #bddcf5;
+  border-radius: 1rem;
+  background: #f7fbff;
+  color: #142d52;
+  box-shadow: 0 1rem 2.5rem #153e6933;
+}
+#release-notes::backdrop { background: #152c5660; }
+#current-release { padding: 0; border: 0; box-shadow: none; background: transparent; margin: .75rem 0 0; }
+#current-release h2 { margin: 0; font-size: 1rem; }
+#current-release ul { padding-inline-start: 1.2rem; margin-bottom: 0; }
+#current-release li + li { margin-top: .35rem; }
+#release-notes .dialog-heading { align-items: flex-start; gap: .75rem; }
+#release-title { flex: 1; min-width: 0; font-size: clamp(1.25rem, 4vw, 1.55rem); line-height: 1.25; }
+#close-release-notes {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  font-size: 1.35rem;
+  line-height: 1;
+}
