@@ -2,10 +2,10 @@ import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
 import { setupSupport } from "./support.js?v=1.4.8";
 const el = id => document.getElementById(id);
 const slides = [
-  ["Amigo invisible", "Un regalo sorpresa para celebrar la amistad.", "gifts", ""],
-  ["Armá el sorteo", "Elegí la fecha, compartí el enlace y juntá a tu grupo. ¡Que empiece el juego!", "draw", "↻"],
-  ["El secreto queda entre ustedes", "Cada persona ve únicamente a quién le toca regalar hasta el día de la entrega.", "secret", ""],
-  ["Llegó el día del regalo", "Abran los regalos y descubran en grupo quién le regaló a quién.", "party", "✦"]
+  ["¿Y si jugamos al amigo invisible?","En el chat alguien tira la idea. Esta vez, vos ponés la fecha.","gifts",""],
+  ["La invitación va al grupo","Compartís el código en el chat. Uno a uno, tus amigos se suman al sorteo.","draw","↻"],
+  ["Te tocó alguien que conocés","Ves su nombre en secreto y sonreís. Ya sabés qué elegir: ese regalo que siempre quisiste hacerle.","secret",""],
+  ["«¡Sabía que eras vos!»","Entre risas y papel de regalo, por fin podés contar por qué lo elegiste.","party","✦"]
 ];
 let slideIndex = 0;
 const slideButtons = [...document.querySelectorAll("[data-slide]")];

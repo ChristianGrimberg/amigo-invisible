@@ -107,8 +107,8 @@
 <main>
 <section class="hero" hidden aria-labelledby="hero-title">
   <div id="hero-copy">
-    <h1 id="hero-title">Amigo invisible</h1>
-    <p id="hero-description">Un regalo sorpresa para celebrar la amistad.</p>
+    <h1 id="hero-title">¿Y si jugamos al amigo invisible?</h1>
+    <p id="hero-description">En el chat alguien tira la idea. Esta vez, vos ponés la fecha.</p>
     <button class="secondary" type="button" id="join-code-guest">Unirme a sorteo</button>
   </div>
   <div class="scene" id="hero-scene" data-scene="gifts" aria-hidden="true">
@@ -124,10 +124,10 @@
   <div class="hero-controls" aria-label="Controles del carrusel">
     <button type="button" id="hero-prev" aria-label="Anterior">‹</button>
     <div class="hero-pages" aria-label="Diapositivas">
-      <button type="button" aria-label="Amigo invisible" aria-current="true" data-slide="0"></button>
-      <button type="button" aria-label="Organizar un sorteo" data-slide="1"></button>
-      <button type="button" aria-label="Privacidad" data-slide="2"></button>
-      <button type="button" aria-label="Día del regalo" data-slide="3"></button>
+      <button type="button" aria-label="Escena 1 de 4. ¿Y si jugamos al amigo invisible?" aria-current="true" data-slide="0"></button>
+      <button type="button" aria-label="Escena 2 de 4. La invitación va al grupo" data-slide="1"></button>
+      <button type="button" aria-label="Escena 3 de 4. Te tocó alguien que conocés" data-slide="2"></button>
+      <button type="button" aria-label="Escena 4 de 4. «¡Sabía que eras vos!»" data-slide="3"></button>
     </div>
     <button type="button" id="hero-next" aria-label="Siguiente">›</button>
   </div>
@@ -235,17 +235,16 @@
 </section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.4.8">v1.4.8</button></footer>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.4.9">v1.4.9</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.4.8</h2>
+<h2>v1.4.9</h2>
 <ul>
-<li>Mis sorteos, Histórico y el selector de soporte cargan hasta 20 sorteos por página.</li>
-<li>La revisión de cambios incorpora un control de paginación y de los datos que solicita cada pantalla.</li>
+<li>El carrusel de bienvenida cuenta la historia de un amigo invisible, desde la invitación en el chat hasta abrir el regalo.</li>
 </ul>
 </section>
 </dialog>
@@ -258,6 +257,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <div id="site-notice" class="site-notice" popover="manual" hidden>
 <span class="notice-icon" aria-hidden="true"></span><div class="notice-text"><strong></strong><p></p></div>
 </div>
-<script type="module" src="./scripts/app.js?v=1.4.8"></script>
+<script type="module" src="./scripts/app.js?v=1.4.9"></script>
 </body>
 </html>
