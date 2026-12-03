@@ -125,7 +125,10 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       target.replaceChildren(...(rows.length ? rows.map(row => render(page,view,row)) : [build("p","No hay registros en esta página.")]));
       get(page+"-next").disabled = rows.length < 20;
     } catch (error) {
-      if (revision === revisions[page]) target.replaceChildren(build("p",errorText(error)));
+      if (revision === revisions[page]) {
+        target.replaceChildren();
+        feedback(errorText(error),"error");
+      }
     } finally {
       if (revision === revisions[page]) {
         get(page+"-prev").disabled = offset === 0;

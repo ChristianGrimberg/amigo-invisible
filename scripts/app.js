@@ -1,5 +1,5 @@
-import { createNotifier } from "./notifications.js?v=1.4.7";
-import { setupSupport } from "./support.js?v=1.4.7";
+import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
+import { setupSupport } from "./support.js?v=1.4.7-avisos";
 const el = id => document.getElementById(id);
 const slides = [
   ["Amigo invisible", "Un regalo sorpresa para celebrar la amistad.", "gifts", ""],
@@ -542,7 +542,7 @@ try {
       } catch {
         if (!active) return;
         closeReveal();
-        caption.textContent = "No pudimos mostrar la asignación. Volvé a intentar.";
+        feedback("No pudimos mostrar la asignación. Volvé a intentar.","error");
       }
     });
     box.append(eye,caption);

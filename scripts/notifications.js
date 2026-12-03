@@ -9,22 +9,15 @@ export function createNotifier(notice) {
   const heading = notice.querySelector("strong");
   const message = notice.querySelector("p");
   let timer;
-  let duration;
   function dismiss() {
     clearTimeout(timer);
-    if (notice.matches(":popover-open")) notice.hidePopover();
+    if (notice.hidePopover && notice.matches(":popover-open")) notice.hidePopover();
     notice.hidden = true;
   }
-  notice.addEventListener("pointerenter",() => clearTimeout(timer));
-  notice.addEventListener("pointerleave",() => {
-    clearTimeout(timer);
-    if (!notice.hidden) timer = setTimeout(dismiss,duration);
-  });
   return (text,type = "info") => {
     dismiss();
     if (!text) return;
     const style = types[type];
-    duration = style.time;
     const dialogs = document.querySelectorAll("dialog[open]");
     (dialogs[dialogs.length - 1] ?? document.body).append(notice);
     notice.dataset.type = type;
@@ -34,6 +27,6 @@ export function createNotifier(notice) {
     message.textContent = text;
     notice.hidden = false;
     notice.showPopover?.();
-    timer = setTimeout(dismiss,duration);
+    timer = setTimeout(dismiss,style.time);
   };
 }

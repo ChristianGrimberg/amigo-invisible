@@ -2,7 +2,8 @@
   --notice-accent: #18588d;
   --notice-bg: #eff8ff;
   position: fixed;
-  inset: auto 1rem max(3.4rem, env(safe-area-inset-bottom)) auto;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
   z-index: 30;
   box-sizing: border-box;
   width: min(25rem, calc(100% - 2rem));
