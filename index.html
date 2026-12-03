@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
 <link rel="stylesheet" href="./styles/event.css?v=1.4.7">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
-<link rel="stylesheet" href="./styles/story.css?v=1.6.1">
+<link rel="stylesheet" href="./styles/story.css?v=1.6.2">
 <link rel="icon" href="./assets/story/gift.svg" type="image/svg+xml">
 </head>
 <body>
@@ -84,7 +84,7 @@
 </svg><span>Continuar con Google</span></button>
 <div class="profile-actions"><button type="submit" id="email-submit">Iniciar sesión</button><button type="button" id="auth-mode" class="secondary">Crear una cuenta</button></div>
 </form>
-<p><a href="./privacidad.html">Política de privacidad</a></p>
+<p><a href="./privacidad.html" data-privacy>Política de privacidad</a></p>
 </dialog>
 <dialog id="join-code-dialog" aria-labelledby="join-code-title">
 <div class="dialog-heading"><h2 id="join-code-title">Unirme a sorteo</h2><button type="button" id="close-join-code" class="secondary" aria-label="Cerrar">×</button></div>
@@ -231,20 +231,52 @@
 </section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <a href="./privacidad.html">Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.1">v1.6.1</button></footer>
+<nav class="quick-nav" aria-label="Accesos rápidos">
+<a href="#workspace"><img src="./assets/story/list.svg" alt="">Mis sorteos</a>
+<a href="#create-panel"><img src="./assets/story/plus.svg" alt="">Nuevo</a>
+<a href="#history"><img src="./assets/story/history.svg" alt="">Histórico</a>
+</nav>
+<dialog id="privacy-dialog" aria-labelledby="privacy-title">
+<div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad">×</button></div>
+<div id="privacy-content"></div>
+</dialog>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.2">v1.6.2</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.6.1</h2>
+<h2>v1.6.2</h2>
 <ul>
-<li>Portada adaptada a móviles, paleta turquesa y un estilo común para formularios, paneles y ventanas.</li>
+<li>Tarjetas de sorteos renovadas, accesos rápidos y política de privacidad en una ventana flotante.</li>
 </ul>
 </section>
 </dialog>
 <script type="module">
+const privacy = document.getElementById("privacy-dialog");
+const privacyContent = document.getElementById("privacy-content");
+document.getElementById("close-privacy").addEventListener("click", () => privacy.close());
+for (const link of document.querySelectorAll("[data-privacy]")) {
+  link.addEventListener("click", async event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    try {
+      if (!privacyContent.hasChildNodes()) {
+        const response = await fetch(link.href);
+        if (!response.ok) throw new Error("Política no disponible");
+        const page = new DOMParser().parseFromString(await response.text(), "text/html");
+        const article = page.querySelector("article");
+        article.querySelector("h1").remove();
+        article.querySelector(".privacy-exit")?.remove();
+        privacyContent.replaceChildren(...article.children);
+      }
+      if (!privacy.open) privacy.showModal();
+    } catch {
+      location.assign(link.href);
+    }
+  });
+}
 const releaseButton = document.getElementById("site-version");
 const releaseDialog = document.getElementById("release-notes");
 releaseButton.addEventListener("click", () => releaseDialog.showModal());
