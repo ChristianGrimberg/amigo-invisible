@@ -50,18 +50,26 @@ let activeView;
 let enterDrawList;
 const quickNav = el("quick-nav");
 const eventDialog = el("event");
+const adminDialog = el("admin");
+let adminReturn = "#workspace";
 let eventFromList = false;
 function showDrawView() {
   const hash = location.hash;
   const routes = ["#history","#create-panel","#workspace","#support"];
   if (adminAllowed) routes.push("#admin");
   const target = routes.includes(hash) ? hash : "#workspace";
-  for (const id of ["workspace","history","create-panel","support","admin"]) {
-    el(id).hidden = !signedIn || target !== "#" + id;
+  const showAdmin = signedIn && target === "#admin";
+  if (showAdmin && activeView && activeView !== "#admin") adminReturn = activeView;
+  const background = showAdmin ? adminReturn : target;
+  for (const id of ["workspace","history","create-panel","support"]) {
+    el(id).hidden = !signedIn || background !== "#" + id;
   }
-  const showEvent = signedIn && shown && (eventFromList || !routes.includes(hash));
+  if (!showAdmin && adminDialog.open) adminDialog.close();
+  adminDialog.hidden = !showAdmin;
+  const showEvent = !showAdmin && signedIn && shown && (eventFromList || !routes.includes(hash));
   if (showEvent && !eventDialog.open) eventDialog.showModal();
   if (!showEvent && eventDialog.open) eventDialog.close();
+  if (showAdmin && !adminDialog.open) adminDialog.showModal();
   if (signedIn && target !== activeView) supportUI?.show(target);
   const changed = target !== activeView;
   activeView = signedIn ? target : null;
@@ -99,6 +107,15 @@ for (const link of viewLinks) {
   });
 }
 window.addEventListener("hashchange",syncHashView);
+function closeAdmin() {
+  location.replace(adminReturn);
+  el("account-menu").querySelector("summary").focus();
+}
+el("close-admin").addEventListener("click",closeAdmin);
+adminDialog.addEventListener("cancel",event => {
+  event.preventDefault();
+  closeAdmin();
+});
 const root = new URL("./", location.href);
 const params = new URLSearchParams(location.search);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -1055,6 +1072,7 @@ try {
       el("admin-link").hidden = true;
       supportUI.reset();
       accountMenu.open = false;
+      adminReturn = "#workspace";
       el("join").reset();
       shown = null;
       feedback("");

@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
 <link rel="stylesheet" href="./styles/event.css?v=1.4.7">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
-<link rel="stylesheet" href="./styles/story.css?v=1.6.4">
+<link rel="stylesheet" href="./styles/story.css?v=1.6.5">
 <link rel="icon" href="./assets/story/gift.svg" type="image/svg+xml">
 </head>
 <body>
@@ -35,7 +35,7 @@
 <div id="avatar-initial" class="avatar" aria-hidden="true"></div>
 <p><strong id="profile-name"></strong><br><span id="profile-email" class="profile-email"></span></p>
 
-<div class="profile-actions account-actions"><a id="admin-link" href="#admin" hidden><span class="ui-icon icon-admin story-icon" aria-hidden="true">⚙</span>Administración</a><button type="button" id="open-profile" class="secondary"><span class="ui-icon icon-edit" aria-hidden="true">✎</span>Editar perfil</button><button type="button" id="google-logout" class="secondary" hidden><span class="ui-icon icon-exit" aria-hidden="true">↗</span>Cerrar sesión</button></div>
+<div class="profile-actions account-actions"><a id="admin-link" href="#admin" aria-haspopup="dialog" hidden><span class="ui-icon icon-admin story-icon" aria-hidden="true">⚙</span>Administración</a><button type="button" id="open-profile" class="secondary"><span class="ui-icon icon-edit" aria-hidden="true">✎</span>Editar perfil</button><button type="button" id="google-logout" class="secondary" hidden><span class="ui-icon icon-exit" aria-hidden="true">↗</span>Cerrar sesión</button></div>
 
 </div>
 </section>
@@ -218,13 +218,13 @@
 <div id="support-tickets"></div>
 <div class="profile-actions"><button id="support-prev" type="button" class="secondary">Anterior</button><button id="support-next" type="button" class="secondary">Siguiente</button></div>
 </section>
-<section id="admin" hidden aria-labelledby="admin-title">
-<h2 id="admin-title" tabindex="-1">Administración</h2>
+<dialog id="admin" hidden aria-labelledby="admin-title">
+<div class="dialog-heading"><h2 id="admin-title" tabindex="-1">Administración</h2><button id="close-admin" type="button" class="secondary" aria-label="Cerrar administración">×</button></div>
 <label for="admin-view">Consultar</label>
 <select id="admin-view"><option value="support">Pedidos de soporte</option><option value="users">Usuarios registrados</option><option value="active">Sorteos vigentes</option><option value="history">Sorteos históricos</option><option value="audit">Historial de acciones</option><option value="database">Espacio de la base de datos</option></select>
 <div id="admin-results"></div>
 <div class="profile-actions"><button id="admin-prev" type="button" class="secondary">Anterior</button><button id="admin-next" type="button" class="secondary">Siguiente</button></div>
-</section>
+</dialog>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
 <nav id="quick-nav" class="quick-nav" aria-label="Accesos rápidos">
@@ -237,16 +237,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad">×</button></div>
 <div id="privacy-content"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.4">v1.6.4</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.5">v1.6.5</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.6.4</h2>
+<h2>v1.6.5</h2>
 <ul>
-<li>Navegación simplificada, acceso renovado y un aviso visual para asignaciones sin abrir.</li>
+<li>Menú de cuenta compacto, administración en una ventana y tarjetas en tonos turquesa.</li>
 </ul>
 </section>
 </dialog>
@@ -282,6 +282,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <div id="site-notice" class="site-notice" popover="manual" hidden>
 <span class="notice-icon" aria-hidden="true"></span><div class="notice-text"><strong></strong><p></p></div>
 </div>
-<script type="module" src="./scripts/app.js?v=1.6.4"></script>
+<script type="module" src="./scripts/app.js?v=1.6.5"></script>
 </body>
 </html>

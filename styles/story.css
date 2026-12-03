@@ -234,3 +234,32 @@ body:has(#account-menu:not([hidden])) .quick-nav {
 }
 .site-footer { justify-content: space-between; }
 body:has(#account-menu:not([hidden])) .quick-nav a[aria-current="location"] { background: #bce7dd; }
+
+#account { width: min(17rem,calc(100vw - 2rem)); padding: 1rem; }
+#account .avatar { width: 3rem; height: 3rem; }
+#account .account-actions { grid-template-columns: 1fr; }
+#account .account-actions > :is(a,button) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .5rem .7rem;
+  border-radius: .7rem;
+  background: var(--wash);
+  text-decoration: none;
+  font-weight: 700;
+}
+#account .account-actions > :is(a,button):hover { background: #c3ece4; }
+#mine .gift-card, #past .gift-card { background: #d9f1eb; }
+#mine .gift-card:nth-child(even), #past .gift-card:nth-child(even) { background: #e3f0f4; }
+#admin { width: min(46rem,calc(100% - 2rem)); border: 1px solid var(--line); }
+#admin .nested {
+  background: #f4fbf9;
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+}
+#admin .nested :is(select, textarea, input) {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 500;
+}
