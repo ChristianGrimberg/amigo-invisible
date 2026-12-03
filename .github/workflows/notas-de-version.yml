@@ -1,0 +1,28 @@
+name: Notas de versión
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verificar-notas:
+    name: Verificar notas de versión
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Comprobar la versión y sus notas
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA...$HEAD_SHA" -- versiones.html; then
+            echo "::error::Actualizá versiones.html antes de integrar el PR."
+            exit 1
+          fi
+          version=$(sed -nE 's/.*id="site-version"[^>]*>(v[0-9]+\.[0-9]+\.[0-9]+)<.*/\1/p' index.html)
+          if [ -z "$version" ] || ! grep -Fq "<h2>$version</h2>" versiones.html; then
+            echo "::error::Las notas deben incluir la versión que figura en el pie del sitio."
+            exit 1
+          fi

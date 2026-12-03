@@ -155,7 +155,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       submit(form,"Guardar revisión",action,async () => {
         await rpc("admin_support",{p_id:row.id,p_status:state.value,p_response:reply.value});
         await load("admin");
-        feedback("Pedido actualizado.");
+        feedback("Pedido actualizado.","success");
       });
       item.append(form);
       return item;
@@ -169,7 +169,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
             const {before,after} = await compactDatabase();
             if (kind.value === "database" && !get("admin").hidden) await load("admin");
             feedback("Compactación terminada. Antes: "+numberFormat.format(before / 1000000)+
-              " MB. Después: "+numberFormat.format(after / 1000000)+" MB.");
+              " MB. Después: "+numberFormat.format(after / 1000000)+" MB.","success");
           } finally {
             button.textContent = "Ejecutar VACUUM FULL";
           }
@@ -201,7 +201,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
         form.reset();
         details.open = false;
         feedback(result === "updated" ? "Contraseña restablecida." :
-          "Contraseña restablecida. El registro en el historial quedó pendiente.");
+          "Contraseña restablecida. El registro en el historial quedó pendiente.",result === "updated" ? "success" : "info");
       });
       details.append(form);
       item.append(details);
@@ -240,7 +240,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       await rpc("admin_edit",{p_id:row.id,p_title:title.value,p_close:close.value,p_gift:gift.value,
         p_capacity:cap.value ? Number(cap.value) : null});
       await load("admin");
-      feedback("Sorteo actualizado.");
+      feedback("Sorteo actualizado.","success");
     });
     details.append(form);
     item.append(details);
@@ -256,7 +256,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       get("support-form").reset();
       offsets.support = 0;
       await load("support");
-      feedback("Pedido enviado a administración.");
+      feedback("Pedido enviado a administración.","success");
     });
   });
   for (const page of ["support","admin"]) {

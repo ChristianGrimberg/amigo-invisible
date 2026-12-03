@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.1.1">
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
-<link rel="stylesheet" href="./styles/event.css?v=1.4.6">
+<link rel="stylesheet" href="./styles/event.css?v=1.4.7">
+<link rel="stylesheet" href="./styles/notifications.css?v=1.4.7">
 <header class="site-header">
 <div class="brand-group">
 <details id="draw-menu" hidden><summary aria-label="Menú de sorteos"><span class="hamburger" aria-hidden="true"></span></summary>
@@ -35,7 +36,6 @@
 <div class="profile-actions account-actions"><button type="button" id="open-profile" class="secondary"><span class="ui-icon icon-edit" aria-hidden="true">✎</span>Editar perfil</button><button type="button" id="google-logout" class="secondary" hidden><span class="ui-icon icon-exit" aria-hidden="true">↗</span>Cerrar sesión</button></div>
 
 </div>
-<p id="account-message" role="status" hidden></p>
 </section>
 </details>
 </div>
@@ -63,7 +63,6 @@
 <input id="delete-confirm" autocomplete="off">
 <div class="profile-actions"><button type="button" id="delete-account" class="danger" disabled>Eliminar mi cuenta</button></div>
 </details>
-<p id="profile-message" role="status" hidden></p>
 </dialog>
 <dialog id="login-dialog" aria-labelledby="login-title">
 <div class="dialog-heading"><h2 id="login-title">Iniciar sesión</h2><button type="button" id="close-login" class="secondary" aria-label="Cerrar inicio de sesión">×</button></div>
@@ -80,7 +79,6 @@
 </svg><span>Continuar con Google</span></button>
 <div class="profile-actions"><button type="submit" id="email-submit">Iniciar sesión</button><button type="button" id="auth-mode" class="secondary">Crear una cuenta</button></div>
 </form>
-<p id="auth-status" role="status"></p>
 </dialog>
 <dialog id="join-code-dialog" aria-labelledby="join-code-title">
 <div class="dialog-heading"><h2 id="join-code-title">Unirme a sorteo</h2><button type="button" id="close-join-code" class="secondary" aria-label="Cerrar">×</button></div>
@@ -88,7 +86,6 @@
 <label for="join-code">Código del sorteo</label>
 <input id="join-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" required autofocus>
 <button type="submit">Buscar sorteo</button>
-<p id="join-code-message" role="status" hidden></p>
 </form>
 </dialog>
 <dialog id="date-picker" class="event-calendar" aria-labelledby="date-picker-title">
@@ -210,7 +207,6 @@
 </form>
 <button id="run" type="button" hidden><span class="ui-icon icon-draw" aria-hidden="true">↻</span>Hacer el sorteo</button>
 <div id="all" hidden><h3>Quién le regaló a quién</h3><ul id="pairs"></ul></div>
-<p id="event-feedback" role="status" hidden></p>
 </dialog>
 <section id="support" hidden aria-labelledby="support-title">
 <h2 id="support-title" tabindex="-1">Soporte</h2>
@@ -231,9 +227,11 @@
 <div id="admin-results"></div>
 <div class="profile-actions"><button id="admin-prev" type="button" class="secondary">Anterior</button><button id="admin-next" type="button" class="secondary">Siguiente</button></div>
 </section>
-<section id="feedback" hidden aria-label="Estado"><p id="message" role="status"></p></section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <span id="site-version">v1.4.6</span></footer>
-<script type="module" src="./scripts/app.js?v=1.4.6"></script>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <a id="site-version" href="./versiones.html" aria-label="Notas de la versión 1.4.7">v1.4.7</a></footer>
+<div id="site-notice" class="site-notice" popover="manual" hidden>
+<span class="notice-icon" aria-hidden="true"></span><div class="notice-text"><strong></strong><p></p></div>
+</div>
+<script type="module" src="./scripts/app.js?v=1.4.7"></script>
 </html>
