@@ -51,9 +51,20 @@
   box-shadow: 0 1rem 2.5rem #153e6933;
 }
 #release-notes::backdrop { background: #152c5660; }
-#release-notes form { margin: 0; }
-#release-notes form button { margin: 0; }
 #current-release { padding: 0; border: 0; box-shadow: none; background: transparent; margin: .75rem 0 0; }
 #current-release h2 { margin: 0; font-size: 1rem; }
 #current-release ul { padding-inline-start: 1.2rem; margin-bottom: 0; }
 #current-release li + li { margin-top: .35rem; }
+#release-notes .dialog-heading { align-items: flex-start; gap: .75rem; }
+#release-title { flex: 1; min-width: 0; font-size: clamp(1.25rem, 4vw, 1.55rem); line-height: 1.25; }
+#close-release-notes {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  font-size: 1.35rem;
+  line-height: 1;
+}

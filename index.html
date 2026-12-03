@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./styles/viewport.css?v=1.1.1">
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
 <link rel="stylesheet" href="./styles/event.css?v=1.4.7">
-<link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-notas">
+<link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-notas-2">
 </head>
 <body>
 <header class="site-header">
@@ -236,7 +236,7 @@
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
-<form method="dialog"><button type="submit" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button></form>
+<button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
 <h2>v1.4.7</h2>
@@ -251,6 +251,7 @@
 const releaseButton = document.getElementById("site-version");
 const releaseDialog = document.getElementById("release-notes");
 releaseButton.addEventListener("click", () => releaseDialog.showModal());
+document.getElementById("close-release-notes").addEventListener("click", () => releaseDialog.close());
 </script>
 <div id="site-notice" class="site-notice" popover="manual" hidden>
 <span class="notice-icon" aria-hidden="true"></span><div class="notice-text"><strong></strong><p></p></div>
