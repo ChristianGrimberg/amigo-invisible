@@ -17,12 +17,17 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if git diff --quiet "$BASE_SHA...$HEAD_SHA" -- versiones.html; then
-            echo "::error::Actualizá versiones.html antes de integrar el PR."
+          extract_notes() {
+            sed -n '/^<section id="current-release">$/,/^<\/section>$/p'
+          }
+          previous=$(git show "$BASE_SHA:index.html" | extract_notes)
+          current=$(git show "$HEAD_SHA:index.html" | extract_notes)
+          if [ "$previous" = "$current" ]; then
+            echo "::error::Actualizá las notas de la versión antes de integrar el PR."
             exit 1
           fi
           version=$(sed -nE 's/.*id="site-version"[^>]*>(v[0-9]+\.[0-9]+\.[0-9]+)<.*/\1/p' index.html)
-          if [ -z "$version" ] || ! grep -Fq "<h2>$version</h2>" versiones.html; then
-            echo "::error::Las notas deben incluir la versión que figura en el pie del sitio."
+          if [ -z "$version" ] || [ "$(printf '%s\n' "$current" | grep '<h2>')" != "<h2>$version</h2>" ]; then
+            echo "::error::Incluí únicamente las notas de la versión que figura en el pie."
             exit 1
           fi

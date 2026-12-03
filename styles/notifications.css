@@ -33,3 +33,27 @@
 }
 .notice-text { overflow-wrap: anywhere; }
 .notice-text p { margin: .15rem 0 0; }
+
+#site-version { all: unset; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+#site-version:hover { text-decoration: underline; }
+#site-version:focus-visible { outline: 2px solid #18588d; outline-offset: 3px; }
+#release-notes {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid #bddcf5;
+  border-radius: 1rem;
+  background: #f7fbff;
+  color: #142d52;
+  box-shadow: 0 1rem 2.5rem #153e6933;
+}
+#release-notes::backdrop { background: #152c5660; }
+#release-notes form { margin: 0; }
+#release-notes form button { margin: 0; }
+#current-release { padding: 0; border: 0; box-shadow: none; background: transparent; margin: .75rem 0 0; }
+#current-release h2 { margin: 0; font-size: 1rem; }
+#current-release ul { padding-inline-start: 1.2rem; margin-bottom: 0; }
+#current-release li + li { margin-top: .35rem; }

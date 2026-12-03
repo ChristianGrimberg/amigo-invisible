@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./styles/viewport.css?v=1.1.1">
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
 <link rel="stylesheet" href="./styles/event.css?v=1.4.7">
-<link rel="stylesheet" href="./styles/notifications.css?v=1.4.7">
+<link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-notas">
 </head>
 <body>
 <header class="site-header">
@@ -232,7 +232,26 @@
 </section>
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
-<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <a id="site-version" href="./versiones.html" aria-label="Notas de la versión 1.4.7">v1.4.7</a></footer>
+<footer class="site-footer">Amigo invisible · Un regalo sorpresa para celebrar la amistad. <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.4.7">v1.4.7</button></footer>
+<dialog id="release-notes" aria-labelledby="release-title">
+<div class="dialog-heading">
+<h2 id="release-title">Notas de versión</h2>
+<form method="dialog"><button type="submit" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button></form>
+</div>
+<section id="current-release">
+<h2>v1.4.7</h2>
+<ul>
+<li>Avisos flotantes temporales, con iconos y colores para información, errores y confirmaciones.</li>
+<li>Corrección de la carga local con Live Server.</li>
+<li>Notas de la versión actual en una ventana flotante, accesible desde el pie del sitio.</li>
+</ul>
+</section>
+</dialog>
+<script type="module">
+const releaseButton = document.getElementById("site-version");
+const releaseDialog = document.getElementById("release-notes");
+releaseButton.addEventListener("click", () => releaseDialog.showModal());
+</script>
 <div id="site-notice" class="site-notice" popover="manual" hidden>
 <span class="notice-icon" aria-hidden="true"></span><div class="notice-text"><strong></strong><p></p></div>
 </div>
