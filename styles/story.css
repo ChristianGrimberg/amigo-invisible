@@ -48,11 +48,6 @@ input, select, textarea { color: var(--ink); border-color: #ad998a; background: 
   #hero-scene { width: min(100%,38vh,20rem); min-height: 0; }
   .hero { row-gap: .55rem; }
 }
-@media(max-height:570px) {
-  main:has(.hero:not([hidden])) { overflow: auto; }
-  .hero { flex-shrink: 0; }
-}
-
 /* Superficies y controles compartidos por el sitio. */
 :root {
   --ink: #253348;
@@ -93,18 +88,36 @@ input, select, textarea { border-color: #799d9f; }
     to { opacity: 1; transform: translateY(0); }
   }
 }
-@media (max-width:43rem) {
-  main:has(.hero:not([hidden])) { overflow: auto; }
-  .hero {
-    flex: 0 0 auto;
-    grid-template-rows: auto auto auto;
-    padding: clamp(1rem, 5vw, 2rem);
-    row-gap: 1rem;
-  }
-  #hero-copy { grid-row: 2; }
-  #hero-scene { grid-row: 3; width: min(100%,22rem); }
-  .hero-controls { grid-row: 1; }
-  #join-code-guest { width: 100%; }
+/* La imagen absorbe los cambios de altura del navegador móvil. */
+main:has(.hero:not([hidden])) { overflow: hidden; }
+.hero {
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  row-gap: clamp(.35rem, 1.4dvh, 1rem);
+  padding: clamp(.55rem, 2dvh, 1.5rem);
+}
+.hero-controls { grid-row: 1; }
+#hero-copy { grid-row: 2; }
+.hero h1 { font-size: clamp(1.6rem, min(8vw, 6dvh), 3rem); }
+#join-code-guest { width: 100%; margin-top: clamp(.4rem, 1.5dvh, 1rem); }
+#hero-scene {
+  grid-row: 3;
+  align-self: stretch;
+  width: min(100%, 24rem);
+  aspect-ratio: auto;
+  min-height: 0;
+}
+#story-photo { object-position: center; }
+@media (min-width:44rem), (orientation:landscape) and (max-height:32rem) {
+  .hero { grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; }
+  #hero-copy, #hero-scene { grid-row: 1; }
+  .hero-controls { grid-row: 2; }
+  #join-code-guest { width: auto; }
+}
+@media (max-height:28rem) {
+  .hero h1 { font-size: clamp(1.2rem, 6dvh, 1.65rem); }
+  .hero p { line-height: 1.25; }
 }
 
 /* Colecciones y navegación de la aplicación autenticada. */
@@ -143,7 +156,7 @@ body:has(#create-panel:not([hidden])) .quick-nav a[href="#create-panel"],
   box-shadow: none;
   padding: clamp(1rem,4vw,2rem);
 }
-#mine, #past { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#mine, #past { grid-template-columns: minmax(0,1fr); }
 #mine .gift-card, #past .gift-card {
   background: #ffe1da;
   border: 0;
@@ -173,6 +186,6 @@ body:has(#create-panel:not([hidden])) .quick-nav a[href="#create-panel"],
   border-color: var(--line);
 }
 #admin .admin-card, #support .admin-card { background: var(--wash); border-radius: 1rem; box-shadow: none; }
-@media (max-width: 34rem) {
-  #mine, #past { grid-template-columns: 1fr; }
+@media (min-width: 35rem) {
+  #mine, #past { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
