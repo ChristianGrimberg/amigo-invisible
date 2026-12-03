@@ -4,7 +4,7 @@ const el = id => document.getElementById(id);
 const slides = [
   ["¿Y si jugamos al amigo invisible?","En el chat alguien tira la idea. Esta vez, vos ponés la fecha.","gifts",""],
   ["La invitación va al grupo","Compartís el código en el chat. Uno a uno, tus amigos se suman al sorteo.","draw","↻"],
-  ["Te tocó alguien que conocés","Ves el nombre en secreto. Ya sabés qué regalarle: eso que siempre te pide prestado.","secret",""],
+  ["Te tocó alguien que conocés","Ves su nombre en secreto y sonreís. Ya sabés qué elegir: ese regalo que siempre quisiste hacerle.","secret",""],
   ["«¡Sabía que eras vos!»","Entre risas y papel de regalo, por fin podés contar por qué lo elegiste.","party","✦"]
 ];
 let slideIndex = 0;
