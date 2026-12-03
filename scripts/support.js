@@ -108,6 +108,9 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
   const kind = get("admin-view");
   const eventPicker = get("support-event");
   let eventsVersion = "";
+  let pickerOffset = 0;
+  let selectedOffset = 0;
+  eventPicker.addEventListener("change",() => { selectedOffset = pickerOffset; });
 
   async function load(page) {
     const revision = ++revisions[page];
@@ -280,14 +283,20 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       if (target === "#support") load("support");
       if (target === "#admin") load("admin");
     },
-    events(events,current) {
-      const active = events.filter(event => !event.historical);
-      const key = JSON.stringify(active.map(event => [event.id,event.title]));
+    events(rows,current,offset) {
+      const key = JSON.stringify([offset,rows]);
       if (eventsVersion === key) return;
       const selected = eventPicker.value || (!eventsVersion && current) || "";
+      const previous = eventPicker.selectedOptions[0];
+      const options = rows.map(row => new Option(row.title,row.id));
+      if (rows.some(row => row.id === selected)) selectedOffset = offset;
+      else if (selected && selectedOffset !== offset && previous?.value === selected) {
+        options.unshift(new Option(previous.text,selected));
+      }
+      pickerOffset = offset;
       eventsVersion = key;
-      eventPicker.replaceChildren(new Option("Consulta general",""),...active.map(event => new Option(event.title,event.id)));
-      eventPicker.value = active.some(event => event.id === selected) ? selected : "";
+      eventPicker.replaceChildren(new Option("Consulta general",""),...options);
+      eventPicker.value = options.some(option => option.value === selected) ? selected : "";
     },
     reset() {
       for (const page of ["support","admin"]) {

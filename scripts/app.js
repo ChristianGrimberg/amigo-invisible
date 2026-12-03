@@ -1,5 +1,5 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
-import { setupSupport } from "./support.js?v=1.4.7-avisos";
+import { setupSupport } from "./support.js?v=1.4.8";
 const el = id => document.getElementById(id);
 const slides = [
   ["Amigo invisible", "Un regalo sorpresa para celebrar la amistad.", "gifts", ""],
@@ -47,6 +47,7 @@ motionPreference.addEventListener("change",scheduleRotation);
 let adminAllowed = false;
 let supportUI;
 let activeView;
+let enterDrawList;
 const drawMenu = el("draw-menu");
 const eventDialog = el("event");
 let eventFromList = false;
@@ -62,7 +63,9 @@ function showDrawView() {
   if (showEvent && !eventDialog.open) eventDialog.showModal();
   if (!showEvent && eventDialog.open) eventDialog.close();
   if (signedIn && target !== activeView) supportUI?.show(target);
+  const changed = target !== activeView;
   activeView = signedIn ? target : null;
+  if (signedIn && changed) enterDrawList?.();
   for (const link of viewLinks) {
     if (signedIn && link.hash === target) link.setAttribute("aria-current","location");
     else link.removeAttribute("aria-current");
@@ -639,21 +642,51 @@ try {
   let listVersion = "";
   let listRequest = 0;
 
-  async function loadMine() {
-    if (!signedIn) return;
+  const drawViews = ["workspace","history","support"];
+  const pageSize = 20;
+  let drawOffset = 0;
+  let changingPage = false;
+
+  async function loadMine(offset = drawOffset) {
+    const view = activeView?.slice(1);
+    if (!signedIn || !drawViews.includes(view)) return;
     const user = currentUser;
     const request = ++listRequest;
-    const events = await rpc("list");
-    if (request !== listRequest || !signedIn || currentUser !== user) return;
-    supportUI?.events(events,current);
-    const version = JSON.stringify(events);
+    const {rows,has_more} = await rpc("list_page",{p_view:view,p_offset:offset});
+    if (request !== listRequest || currentUser !== user || !signedIn || activeView !== "#"+view) return;
+    if (!rows.length && offset) return loadMine(0);
+    drawOffset = offset;
+    el(view+"-draw-pages").hidden = !offset && !has_more;
+    el(view+"-draw-prev").disabled = !offset;
+    el(view+"-draw-next").disabled = !has_more;
+    const version = JSON.stringify([view,offset,rows]);
     if (version === listVersion) return;
     listVersion = version;
-    if (el("workspace").matches(":not([hidden])") || el("history").matches(":not([hidden])")) closeReveal();
-    for (const [list, empty, historical] of [["mine","mine-empty",false],["past","history-empty",true]]) {
-      const matching = events.filter(event => Boolean(event.historical) === historical);
-      el(empty).hidden = matching.length !== 0;
-      el(list).replaceChildren(...matching.map(drawCard));
+    if (view === "support") {
+      supportUI.events(rows,current,offset);
+      return;
+    }
+    closeReveal();
+    const history = view === "history";
+    el(history ? "history-empty" : "mine-empty").hidden = rows.length !== 0;
+    el(history ? "past" : "mine").replaceChildren(...rows.map(drawCard));
+  }
+
+  enterDrawList = () => {
+    drawOffset = 0;
+    changingPage = false;
+    listRequest++;
+    loadMine().catch(problem => feedback(errorText(problem),"error"));
+  };
+  for (const view of drawViews) {
+    for (const [direction,delta] of [["prev",-pageSize],["next",pageSize]]) {
+      el(view+"-draw-"+direction).addEventListener("click",async () => {
+        if (changingPage) return;
+        changingPage = true;
+        try { await loadMine(Math.max(0,drawOffset+delta)); }
+        catch (problem) { feedback(errorText(problem),"error"); }
+        finally { changingPage = false; }
+      });
     }
   }
   const enrollmentMessages = {
@@ -1003,6 +1036,9 @@ try {
       el("mine").replaceChildren();
       el("past").replaceChildren();
       listVersion = "";
+      drawOffset = 0;
+      activeView = null;
+      for (const view of drawViews) el(view+"-draw-pages").hidden = true;
       listRequest++;
       eventRequest++;
       adminAllowed = false;
@@ -1059,7 +1095,7 @@ try {
         el("admin-link").hidden = !adminAllowed;
         showDrawView();
       }).catch(() => {});
-      Promise.all([loadMine(),loadEvent()]).catch(problem => feedback(errorText(problem),"error"));
+      loadEvent().catch(problem => feedback(errorText(problem),"error"));
     },0);
   }
   refreshSession(data.session);
@@ -1128,9 +1164,9 @@ try {
   }));
   function refreshVisibleDraws() {
     if (!signedIn || document.hidden) return;
-    // La lista siempre se consulta, incluso cuando no hay un sorteo abierto.
+    // Cada vista refresca únicamente su página actual.
     // Supabase determina los estados según la fecha de Argentina.
-    loadMine().catch(() => {});
+    if (!changingPage) loadMine().catch(() => {});
     if (current) loadEvent().catch(() => {});
   }
   setInterval(refreshVisibleDraws,30000);
