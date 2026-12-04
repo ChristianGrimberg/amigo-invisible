@@ -3,6 +3,7 @@ export function setupFloatingShare(button, share) {
   const viewport = window.visualViewport;
   let position;
   let gesture;
+  let slide;
   let suppressClick = false;
 
   try {
@@ -12,19 +13,26 @@ export function setupFloatingShare(button, share) {
     // Sharing and repositioning still work when storage is unavailable.
   }
 
-  function place(x, y) {
+  function place(x, y, edge) {
     const left = viewport?.offsetLeft ?? 0;
     const top = viewport?.offsetTop ?? 0;
     const width = viewport?.width ?? document.documentElement.clientWidth;
     const height = viewport?.height ?? document.documentElement.clientHeight;
-    const clamp = (value, start, size, buttonSize) => {
-      const margin = Math.min(8, Math.max(0, (size - buttonSize) / 2));
-      return Math.max(start + margin, Math.min(value, start + size - buttonSize - margin));
-    };
     const rect = button.getBoundingClientRect();
+    const horizontalMargin = Math.min(8, Math.max(0, (width - rect.width) / 2));
+    const verticalMargin = Math.min(8, Math.max(0, (height - rect.height) / 2));
+    const minX = left + horizontalMargin;
+    const maxX = Math.max(minX, left + width - rect.width - horizontalMargin);
+    const minY = top + verticalMargin;
+    const maxY = Math.max(minY, top + height - rect.height - verticalMargin);
+
+    if (edge === "nearest") edge = x < (minX + maxX) / 2 ? "left" : "right";
+    if (edge === "left") x = minX;
+    if (edge === "right") x = maxX;
     const point = {
-      x:clamp(x, left, width, rect.width),
-      y:clamp(y, top, height, rect.height)
+      x:Math.max(minX, Math.min(x, maxX)),
+      y:Math.max(minY, Math.min(y, maxY)),
+      edge
     };
     Object.assign(button.style, {
       left:point.x + "px", top:point.y + "px", right:"auto", bottom:"auto"
@@ -42,7 +50,8 @@ export function setupFloatingShare(button, share) {
 
   function refreshPosition() {
     if (document.querySelector("dialog[open]")) return;
-    if (position) place(position.x, position.y);
+    slide?.cancel();
+    if (position) place(position.x, position.y, position.edge);
   }
 
   button.addEventListener("pointerdown", event => {
@@ -59,6 +68,7 @@ export function setupFloatingShare(button, share) {
     const dx = event.clientX - gesture.x;
     const dy = event.clientY - gesture.y;
     if (!suppressClick && Math.hypot(dx, dy) < 8) return;
+    if (!suppressClick) slide?.cancel();
     suppressClick = true;
     position = place(gesture.left + dx, gesture.top + dy);
   });
@@ -67,7 +77,19 @@ export function setupFloatingShare(button, share) {
     if (event.pointerId !== gesture?.id) return;
     gesture = undefined;
     button.removeAttribute("data-pressed");
-    if (suppressClick) savePosition();
+    if (!suppressClick) return;
+    if (event.type === "pointerup") {
+      const {x, y} = position;
+      position = place(x, y, "nearest");
+      const distance = x - position.x;
+      if (distance && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        slide = button.animate(
+          [{transform:"translateX(" + distance + "px)"}, {transform:"none"}],
+          {duration:280, easing:"cubic-bezier(.2,.75,.25,1)"}
+        );
+      }
+    }
+    savePosition();
   }
 
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -83,6 +105,7 @@ export function setupFloatingShare(button, share) {
     if (!Object.hasOwn(directions, event.key)) return;
     event.preventDefault();
     const [dx, dy] = directions[event.key];
+    slide?.cancel();
     const {left, top} = button.getBoundingClientRect();
     position = place(left + dx * 24, top + dy * 24);
     savePosition();
