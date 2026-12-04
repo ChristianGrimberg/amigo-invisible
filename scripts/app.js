@@ -1,6 +1,6 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
 import { setupSupport } from "./support.js?v=1.6.11";
-import { setupFloatingShare } from "./floating-share.js?v=1.7.1";
+import { setupFloatingShare } from "./floating-share.js?v=1.8.0";
 const el = id => document.getElementById(id);
 const slides = [
   ["¿Y si jugamos al amigo invisible?","En el chat alguien tira la idea. Esta vez, vos ponés la fecha.","gifts"],
@@ -114,7 +114,12 @@ function whatsappUrl(message, url) {
 function shareWhatsApp(message, url) {
   window.open(whatsappUrl(message, url), "_blank", "noopener,noreferrer");
 }
-const siteMessage = "🎁 ¡Conocé Amigo Invisible! Organizá sorteos con tus amigos y familia.";
+function shareDrawWhatsApp(event, url) {
+  const lines = ["Amigo Invisible: " + event.title, "Ingresá para participar o consultar el sorteo."];
+  if (event.join_code) lines.push("Código del sorteo: " + event.join_code);
+  shareWhatsApp(lines.join("\n"), url);
+}
+const siteMessage = "¡Conocé Amigo Invisible! Organizá sorteos con tus amigos y familia.";
 setupFloatingShare(el("whatsapp-site"), () => shareWhatsApp(siteMessage, root.href));
 const params = new URLSearchParams(location.search);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -658,7 +663,7 @@ try {
     whatsapp.setAttribute("aria-label", "Compartir por WhatsApp: " + event.title);
     whatsapp.title = "Compartir por WhatsApp";
     whatsapp.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4.4-1.3l-2.8.7.7-2.8A8 8 0 0 1 12 4zm-3 3c-.5 0-1.5.7-1.5 2.1 0 2.8 3.6 6.5 6.8 7.2 1.4.3 2.7-.6 2.9-1.5.1-.5 0-.7-.4-.9l-2-1c-.4-.2-.6 0-.9.4l-.6.7c-1.5-.6-2.8-1.8-3.5-3.2l.6-.7c.2-.3.3-.5.1-.9l-.9-2c-.1-.2-.3-.2-.6-.2z"/></svg>';
-    whatsapp.addEventListener("click", () => shareWhatsApp("🎁 Amigo Invisible: " + event.title + "\nIngresá para participar o consultar el sorteo.", link.href));
+    whatsapp.addEventListener("click", () => shareDrawWhatsApp(event, link.href));
     const shareActions = document.createElement("div");
     shareActions.className = "gift-share-actions";
     shareActions.append(share, whatsapp);
@@ -896,7 +901,7 @@ try {
   });
   el("whatsapp-invite").addEventListener("click", () => {
     if (!shown?.owner) return;
-    shareWhatsApp("🎁 Amigo Invisible: " + shown.title + "\nIngresá para participar o consultar el sorteo.", el("invite").value);
+    shareDrawWhatsApp(shown, el("invite").value);
   });
   el("copy").addEventListener("click",async () => {
     try { await navigator.clipboard.writeText(el("invite").value); feedback("Enlace copiado.","success"); }
