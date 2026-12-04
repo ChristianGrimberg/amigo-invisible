@@ -88,8 +88,9 @@
 @media(prefers-reduced-motion:reduce) { .confetti-rain { display:none; } }
 
 .gift-share-actions { display:flex; flex:none; gap:.35rem; align-items:center; }
-.whatsapp-share.secondary { color:#087b43; border-color:#087b43; display:inline-flex; align-items:center; justify-content:center; gap:.45rem; }
-.whatsapp-share svg { flex:none; width:20px; height:20px; }
+.whatsapp-share.secondary:not(.gift-icon) { color:#087b43; border-color:#087b43; display:inline-flex; align-items:center; justify-content:center; gap:.45rem; }
+.whatsapp-share:not(.gift-icon) svg { flex:none; width:20px; height:20px; }
+.gift-icon.whatsapp-share svg { fill:currentColor; stroke:none; }
 #whatsapp-site {
   position:fixed;
   z-index:10;
@@ -102,6 +103,7 @@
   padding:0;
   border-radius:50%;
   background:transparent;
+  box-shadow:none;
   touch-action:none;
   user-select:none;
   cursor:grab;
@@ -112,15 +114,15 @@
   width:100%;
   height:100%;
   border-radius:inherit;
-  background:#087b43;
+  background:var(--accent);
   box-shadow:0 3px 12px #0003;
   pointer-events:none;
 }
 #whatsapp-site svg { width:1.85rem; height:1.85rem; }
-#whatsapp-site:hover .whatsapp-face, #whatsapp-site:active .whatsapp-face { background:#066638; }
+#whatsapp-site:is(:hover, :active, [data-pressed]) .whatsapp-face { background:#17283b; }
 @media (prefers-reduced-motion:no-preference) {
   #whatsapp-site .whatsapp-face { transition:transform .24s cubic-bezier(.22,1.55,.5,1); }
-  #whatsapp-site:active .whatsapp-face { transform:scale(.92); transition:transform .11s ease-out; }
+  #whatsapp-site:is(:active, [data-pressed]) .whatsapp-face { transform:scale(.92); transition:transform .11s ease-out; }
 }
 #whatsapp-site:active { cursor:grabbing; }
 #whatsapp-site:focus-visible { outline:2px solid #103b71; outline-offset:3px; }
