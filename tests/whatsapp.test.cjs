@@ -55,6 +55,8 @@ function setupButton(storage = new Map(), reducedMotion = false) {
     return {cancel() {}};
   };
   let shares = 0;
+  let opacity = "1";
+  window.getComputedStyle = () => ({opacity});
   let modal = false;
   document.documentElement = {clientWidth:360, clientHeight:600};
   document.querySelector = selector => selector === "dialog[open]" && modal;
@@ -85,6 +87,7 @@ function setupButton(storage = new Map(), reducedMotion = false) {
 
   return {
     button, point, send, slides, shares:() => shares,
+    setOpacity:value => { opacity = value; },
     showModal:() => { modal = true; },
     closeModal:() => { modal = false; document.dispatchEvent(new Event("close")); },
     resize:width => {
@@ -170,4 +173,28 @@ test("movimiento reducido acopla el botón sin animarlo y cancelar el gesto evit
   point("pointermove", 155, 295, "touch");
   point("pointercancel", 155, 295, "touch");
   assert.equal(button.style.left, "138px");
+});
+
+
+test("el primer toque sobre el botón atenuado lo reactiva y el siguiente comparte", () => {
+  const {button, point, send, shares, setOpacity} = setupButton();
+  setOpacity("0.7");
+  point("pointerdown", 305, 515, "touch");
+  assert.equal(button.hasAttribute("data-pressed"), true);
+  point("pointerup", 305, 515, "touch");
+  send("click", {detail:1});
+  assert.equal(shares(), 0);
+
+  setOpacity("1");
+  point("pointerdown", 305, 515, "touch");
+  point("pointerup", 305, 515, "touch");
+  send("click", {detail:2});
+  assert.equal(shares(), 1);
+
+  setOpacity("0.7");
+  point("pointerdown", 305, 515, "mouse");
+  point("pointerup", 305, 515, "mouse");
+  send("click", {detail:1});
+  send("click", {detail:0});
+  assert.equal(shares(), 3);
 });

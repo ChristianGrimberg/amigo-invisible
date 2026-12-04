@@ -1,6 +1,6 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
 import { setupSupport } from "./support.js?v=1.6.11";
-import { setupFloatingShare } from "./floating-share.js?v=1.8.1";
+import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
   ["¿Y si jugamos al amigo invisible?","En el chat alguien tira la idea. Esta vez, vos ponés la fecha.","gifts"],

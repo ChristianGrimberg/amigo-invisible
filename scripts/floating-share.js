@@ -5,6 +5,7 @@ export function setupFloatingShare(button, share) {
   let gesture;
   let slide;
   let suppressClick = false;
+  let wakeOnly = false;
 
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -64,6 +65,7 @@ export function setupFloatingShare(button, share) {
   button.addEventListener("pointerdown", event => {
     if (!event.isPrimary || event.button !== 0 || gesture) return;
     suppressClick = false;
+    wakeOnly = event.pointerType === "touch" && Number(window.getComputedStyle(button).opacity) < 1;
     const {left, top} = button.getBoundingClientRect();
     gesture = {id:event.pointerId, x:event.clientX, y:event.clientY, left, top};
     button.setPointerCapture(event.pointerId);
@@ -104,7 +106,7 @@ export function setupFloatingShare(button, share) {
   }
 
   button.addEventListener("click", event => {
-    if (event.detail === 0 || !suppressClick) share();
+    if (event.detail === 0 || (!suppressClick && !wakeOnly)) share();
   });
 
   const directions = {ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, -1], ArrowDown:[0, 1]};
