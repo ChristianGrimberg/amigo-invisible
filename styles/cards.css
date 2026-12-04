@@ -107,6 +107,15 @@
   touch-action:none;
   user-select:none;
   cursor:grab;
+  animation:whatsapp-idle .25s ease-out 4s forwards;
+}
+@keyframes whatsapp-idle {
+  from { opacity:1; }
+  to { opacity:.7; }
+}
+#whatsapp-site:is([data-hovered], [data-pressed], :focus-visible) { animation:none; }
+@media (prefers-reduced-motion:reduce) {
+  #whatsapp-site { animation-duration:0s; }
 }
 #whatsapp-site .whatsapp-face {
   display:grid;
