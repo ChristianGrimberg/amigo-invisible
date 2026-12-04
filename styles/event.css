@@ -185,3 +185,5 @@
 #join .field-error { margin: .25rem 0 .5rem; color: #a22237; font-size: .88rem; }
 .database-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .database-actions button { margin: 0; }
+
+#share .invite-row .whatsapp-share { flex:none; }

@@ -86,3 +86,9 @@
   to { transform:translate3d(var(--drift),105dvh,0) rotate(620deg); opacity:.8; }
 }
 @media(prefers-reduced-motion:reduce) { .confetti-rain { display:none; } }
+
+.gift-share-actions { display:flex; flex:none; gap:.35rem; align-items:center; }
+.whatsapp-share.secondary { color:#087b43; border-color:#087b43; display:inline-flex; align-items:center; justify-content:center; gap:.45rem; }
+.whatsapp-share svg { flex:none; width:20px; height:20px; }
+#whatsapp-login { width:100%; margin-top:1rem; }
+#whatsapp-guest { max-width:100%; white-space:normal; }

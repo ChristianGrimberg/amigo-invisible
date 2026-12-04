@@ -8,10 +8,10 @@
 <link rel="stylesheet" href="./styles/base.css">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.1.1">
-<link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
-<link rel="stylesheet" href="./styles/event.css?v=1.4.7">
+<link rel="stylesheet" href="./styles/cards.css?v=1.6.11">
+<link rel="stylesheet" href="./styles/event.css?v=1.6.11">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
-<link rel="stylesheet" href="./styles/story.css?v=1.6.10">
+<link rel="stylesheet" href="./styles/story.css?v=1.6.11">
 <link rel="icon" href="./assets/story/gift.svg" type="image/svg+xml">
 </head>
 <body>
@@ -81,6 +81,7 @@
 </svg><span>Continuar con Google</span></button>
 <div class="profile-actions"><button type="submit" id="email-submit">Iniciar sesión</button><button type="button" id="auth-mode" class="secondary">Crear una cuenta</button></div>
 </form>
+<button type="button" id="whatsapp-login" class="secondary whatsapp-share" aria-label="Compartir sitio por WhatsApp" title="Compartir sitio por WhatsApp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4.4-1.3l-2.8.7.7-2.8A8 8 0 0 1 12 4zm-3 3c-.5 0-1.5.7-1.5 2.1 0 2.8 3.6 6.5 6.8 7.2 1.4.3 2.7-.6 2.9-1.5.1-.5 0-.7-.4-.9l-2-1c-.4-.2-.6 0-.9.4l-.6.7c-1.5-.6-2.8-1.8-3.5-3.2l.6-.7c.2-.3.3-.5.1-.9l-.9-2c-.1-.2-.3-.2-.6-.2z"/></svg><span>Compartir sitio por WhatsApp</span></button>
 </dialog>
 <dialog id="join-code-dialog" aria-labelledby="join-code-title">
 <div class="dialog-heading"><h2 id="join-code-title">Unirme a sorteo</h2><button type="button" id="close-join-code" class="secondary" aria-label="Cerrar">×</button></div>
@@ -110,6 +111,7 @@
     <p id="setup-note" hidden>Configurá tu proyecto de Supabase en config.js para habilitar el acceso.</p>
     <p id="hero-description">En el chat alguien tira la idea. Esta vez, vos ponés la fecha.</p>
     <button class="secondary" type="button" id="join-code-guest">Unirme a sorteo</button>
+    <button type="button" id="whatsapp-guest" class="secondary whatsapp-share" aria-label="Compartir sitio por WhatsApp" title="Compartir sitio por WhatsApp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4.4-1.3l-2.8.7.7-2.8A8 8 0 0 1 12 4zm-3 3c-.5 0-1.5.7-1.5 2.1 0 2.8 3.6 6.5 6.8 7.2 1.4.3 2.7-.6 2.9-1.5.1-.5 0-.7-.4-.9l-2-1c-.4-.2-.6 0-.9.4l-.6.7c-1.5-.6-2.8-1.8-3.5-3.2l.6-.7c.2-.3.3-.5.1-.9l-.9-2c-.1-.2-.3-.2-.6-.2z"/></svg><span>Compartir sitio por WhatsApp</span></button>
   </div>
   <div class="scene" id="hero-scene" data-scene="gifts" aria-hidden="true">
     <img id="story-photo" src="./assets/story/gifts.webp" alt="" width="640" height="640" fetchpriority="high">
@@ -169,6 +171,7 @@
 <div class="invite-row">
 <input id="invite" readonly>
 <button id="copy" type="button" aria-label="Copiar enlace" title="Copiar enlace"><span class="ui-icon" aria-hidden="true">⧉</span></button>
+<button type="button" id="whatsapp-invite" class="secondary whatsapp-share" aria-label="Compartir invitación por WhatsApp" title="Compartir invitación por WhatsApp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4.4-1.3l-2.8.7.7-2.8A8 8 0 0 1 12 4zm-3 3c-.5 0-1.5.7-1.5 2.1 0 2.8 3.6 6.5 6.8 7.2 1.4.3 2.7-.6 2.9-1.5.1-.5 0-.7-.4-.9l-2-1c-.4-.2-.6 0-.9.4l-.6.7c-1.5-.6-2.8-1.8-3.5-3.2l.6-.7c.2-.3.3-.5.1-.9l-.9-2c-.1-.2-.3-.2-.6-.2z"/></svg></button>
 </div>
 </div>
 <div id="personal" hidden></div>
@@ -248,16 +251,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad">×</button></div>
 <div id="privacy-content"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.10">v1.6.10</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.11">v1.6.11</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.6.10</h2>
+<h2>v1.6.11</h2>
 <ul>
-<li>Administración unifica las reglas de cierre, cupo y confirmación de anulación de asignaciones.</li>
+<li>Compartí el sitio y los enlaces de sorteos directamente por WhatsApp, sin perder las opciones anteriores.</li>
 </ul>
 </section>
 </dialog>
@@ -293,6 +296,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <div id="site-notice" class="site-notice" popover="manual" hidden>
 <span class="notice-icon" aria-hidden="true"></span><div class="notice-text"><strong></strong><p></p></div>
 </div>
-<script type="module" src="./scripts/app.js?v=1.6.10"></script>
+<script type="module" src="./scripts/app.js?v=1.6.11"></script>
 </body>
 </html>
