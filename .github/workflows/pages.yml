@@ -1,0 +1,48 @@
+name: Publicar en GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Preparar sitio
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          mkdir -p _site
+          cp index.html privacidad.html _site/
+          cp -r assets scripts styles _site/
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          url = os.environ["SUPABASE_URL"]
+          key = os.environ["SUPABASE_PUBLISHABLE_KEY"]
+          if not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", url):
+              raise SystemExit("Configurá SUPABASE_URL en las variables del repositorio.")
+          if not re.fullmatch(r"sb_publishable_[A-Za-z0-9_-]+", key) or key == "sb_publishable_REEMPLAZAR":
+              raise SystemExit("Configurá SUPABASE_PUBLISHABLE_KEY con la clave publicable.")
+          Path("_site/config.js").write_text(
+              f"export const supabaseUrl = {json.dumps(url)};\n"
+              f"export const supabasePublishableKey = {json.dumps(key)};\n",
+              encoding="utf-8",
+          )
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment

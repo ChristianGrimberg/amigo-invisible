@@ -217,11 +217,19 @@ loginDialog.addEventListener("close",() => {
   el("login-form").reset();
   setLoginMode(false);
 });
+let backendConfigured = false;
 try {
+  const {supabaseUrl, supabasePublishableKey} = await import("../config.js");
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(supabaseUrl) ||
+      !/^sb_publishable_[A-Za-z0-9_-]+$/.test(supabasePublishableKey) ||
+      supabasePublishableKey === "sb_publishable_REEMPLAZAR") {
+    throw new Error("Configuración de Supabase incompleta");
+  }
+  backendConfigured = true;
   const {createClient} = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm");
   const client = createClient(
-    "https://ewrxopsjixniosjvcgfq.supabase.co",
-    "sb_publishable_iBBxPPbtefnKDi8J49tjkA_VjSrMiSN",
+    supabaseUrl,
+    supabasePublishableKey,
     { auth: { flowType: "pkce", detectSessionInUrl: true } }
   );
   const rpc = async (name,args) => {
@@ -1203,5 +1211,10 @@ try {
 } catch {
   hero.hidden = false;
   scheduleRotation();
-  feedback("El inicio de sesión no está disponible en este momento.","error");
+  if (!backendConfigured) {
+    el("join-code-guest").disabled = true;
+    el("setup-note").hidden = false;
+  } else {
+    feedback("El inicio de sesión no está disponible en este momento.","error");
+  }
 }
