@@ -54,6 +54,13 @@ export function setupFloatingShare(button, share) {
     if (position) place(position.x, position.y, position.edge);
   }
 
+  button.addEventListener("pointerenter", event => {
+    if (event.pointerType === "mouse") button.setAttribute("data-hovered", "");
+  });
+  button.addEventListener("pointerleave", event => {
+    if (event.pointerType === "mouse") button.removeAttribute("data-hovered");
+  });
+
   button.addEventListener("pointerdown", event => {
     if (!event.isPrimary || event.button !== 0 || gesture) return;
     suppressClick = false;
