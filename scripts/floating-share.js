@@ -51,6 +51,7 @@ export function setupFloatingShare(button, share) {
     const {left, top} = button.getBoundingClientRect();
     gesture = {id:event.pointerId, x:event.clientX, y:event.clientY, left, top};
     button.setPointerCapture(event.pointerId);
+    button.setAttribute("data-pressed", "");
   });
 
   button.addEventListener("pointermove", event => {
@@ -65,6 +66,7 @@ export function setupFloatingShare(button, share) {
   function finishGesture(event) {
     if (event.pointerId !== gesture?.id) return;
     gesture = undefined;
+    button.removeAttribute("data-pressed");
     if (suppressClick) savePosition();
   }
 

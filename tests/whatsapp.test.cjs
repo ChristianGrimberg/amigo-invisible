@@ -41,6 +41,10 @@ function setupButton(storage = new Map()) {
     width:56, height:56
   });
   button.setPointerCapture = () => {};
+  const attributes = new Map();
+  button.setAttribute = (name, value) => attributes.set(name, value);
+  button.removeAttribute = name => attributes.delete(name);
+  button.hasAttribute = name => attributes.has(name);
   const localStorage = {getItem:key => storage.get(key) ?? null, setItem:(key,value) => storage.set(key,value)};
   runInNewContext(floatingShare.replace("export ", "") + "\nsetupFloatingShare(button, share);", {
     button, document, window, localStorage, location:{pathname:"/fork/"}, share:() => shares++
@@ -71,8 +75,10 @@ test("mouse y touch distinguen el arrastre del clic y respetan los límites", ()
   for (const pointerType of ["mouse", "touch"]) {
     const {button, point, send, shares} = setupButton();
     point("pointerdown", 305, 515, pointerType);
+    assert.equal(button.hasAttribute("data-pressed"), true);
     point("pointermove", 308, 518, pointerType);
     point("pointerup", 308, 518, pointerType);
+    assert.equal(button.hasAttribute("data-pressed"), false);
     send("click", {detail:1});
     assert.equal(shares(), 1);
     assert.equal(button.style.left, undefined);
