@@ -1,5 +1,6 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
 import { setupSupport } from "./support.js?v=1.6.11";
+import { setupFloatingShare } from "./floating-share.js?v=1.7.0";
 const el = id => document.getElementById(id);
 const slides = [
   ["¿Y si jugamos al amigo invisible?","En el chat alguien tira la idea. Esta vez, vos ponés la fecha.","gifts"],
@@ -114,9 +115,7 @@ function shareWhatsApp(message, url) {
   window.open(whatsappUrl(message, url), "_blank", "noopener,noreferrer");
 }
 const siteMessage = "🎁 ¡Conocé Amigo Invisible! Organizá sorteos con tus amigos y familia.";
-for (const id of ["whatsapp-login", "whatsapp-guest"]) {
-  el(id).addEventListener("click", () => shareWhatsApp(siteMessage, root.href));
-}
+setupFloatingShare(el("whatsapp-site"), () => shareWhatsApp(siteMessage, root.href));
 const params = new URLSearchParams(location.search);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 function normalizeDrawCode(value) {

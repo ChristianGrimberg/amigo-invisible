@@ -274,7 +274,7 @@ test("los códigos escritos a mano se normalizan y conservan los enlaces UUID", 
     URL, URLSearchParams,
     location:{href:"https://example.test/amigo-invisible/?s=abcdef-123456",search:"?s=abcdef-123456"}
   };
-  runInNewContext(between('const root =','const dateFmt =') +
+  runInNewContext(between('const root =','function whatsappUrl') + between('const params =','const dateFmt =') +
     "\nthis.links = {eventLink,invitation,invitationKey,normalizeDrawCode};",ctx);
   const {eventLink,invitation,invitationKey,normalizeDrawCode} = ctx.links;
   const legacy = "2f214674-e609-4b38-907f-ae1b5e499686";
