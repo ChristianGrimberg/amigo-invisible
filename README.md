@@ -27,3 +27,7 @@ Antes de publicar el cliente con listados paginados, aplicá `supabase/sorteos-p
 Para ejecutar una copia local, creá `config.js` a partir de `config.example.js` y cargá la URL y la clave publicable de tu proyecto Supabase. Serví el sitio por HTTP. Instalá los scripts SQL del proyecto según las instrucciones anteriores y configurá las URL de retorno de Auth si usás Google.
 
 Para publicar un fork, seleccioná **GitHub Actions** como origen de Pages y creá las variables de repositorio `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en **Settings → Secrets and variables → Actions → Variables**. Ejecutá **Publicar en GitHub Pages**. El workflow genera la configuración con los valores de ese repositorio. Usá exclusivamente una clave publicable.
+
+## Actualización 1.6.10
+
+Aplicar `supabase/unificar-edicion-sorteos.sql` después de `supabase/ajustar-cupo-vigente.sql`. El día de cierre ya cuenta como cerrado; cambiar el cierre de un sorteo realizado exige confirmar la anulación. GitHub Pages no aplica SQL automáticamente.

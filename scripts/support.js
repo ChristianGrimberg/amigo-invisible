@@ -1,3 +1,10 @@
+export function adminEditRules(row, close, today) {
+  const changed = close !== row.close_date;
+  return {
+    capacityLocked: !changed && (row.drawn || row.close_date <= today),
+    resetRequired: Boolean(row.drawn && changed)
+  };
+}
 const get = id => document.getElementById(id);
 const build = (tag,text) => {
   const node = document.createElement(tag);
@@ -237,16 +244,19 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
     const cap = input("number",row.capacity);
     cap.min=Math.max(2,row.count);
     cap.max=50;
-    const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date());
+    const localToday = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date());
     const reset = input("checkbox");
     const resetLabel = build("label","Anular las asignaciones y dejar el sorteo pendiente");
     resetLabel.prepend(reset);
     function syncDates() {
+      const today = localToday();
+      const rules = adminEditRules(row,close.value,today);
       const changed = close.value !== row.close_date;
       close.min = changed || row.close_date >= today ? today : row.close_date;
       gift.min = gift.value !== row.gift_date || row.gift_date >= today ? today : row.gift_date;
-      cap.disabled = !changed && (row.drawn || row.close_date < today);
-      resetLabel.hidden = !row.drawn || !changed;
+      cap.disabled = rules.capacityLocked;
+      resetLabel.hidden = !rules.resetRequired;
+      reset.required = rules.resetRequired;
       if (resetLabel.hidden) reset.checked = false;
     }
     close.addEventListener("input",syncDates);
@@ -261,8 +271,10 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
     labeled(form,"Cupo fijo (vacío para ilimitado)",cap);
     form.append(resetLabel);
     submit(form,"Guardar cambios",action,async () => {
-      if (row.drawn && close.value !== row.close_date && close.value > today && !reset.checked) {
-        throw new Error("Para reabrir la inscripción, marcá la opción de anular las asignaciones.");
+      syncDates();
+      if (!form.reportValidity()) return;
+      if (adminEditRules(row,close.value,localToday()).resetRequired && !reset.checked) {
+        throw new Error("Para modificar el cierre de un sorteo realizado, marcá la opción de anular las asignaciones.");
       }
       if (reset.checked && !confirm("¿Anular las asignaciones actuales? Cuando cierre la inscripción, se podrá volver a sortear.")) return;
       await rpc("admin_reschedule",{p_id:row.id,p_title:title.value,p_close:close.value,p_gift:gift.value,
