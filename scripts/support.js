@@ -105,7 +105,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
   const selectors = {support:"support-tickets",admin:"admin-results"};
   const offsets = {support:0,admin:0};
   const revisions = {support:0,admin:0};
-  const kind = get("admin-view");
+  let adminView = null;
+  const adminDialog = get("admin");
   const eventPicker = get("support-event");
   let eventsVersion = "";
   let pickerOffset = 0;
@@ -114,7 +115,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
 
   async function load(page) {
     const revision = ++revisions[page];
-    const view = kind.value;
+    const view = adminView;
     const offset = offsets[page];
     const target = get(selectors[page]);
     target.setAttribute("aria-busy","true");
@@ -173,7 +174,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
           button.textContent = "Compactando…";
           try {
             const {before,after} = await compactDatabase();
-            if (kind.value === "database" && !get("admin").hidden) await load("admin");
+            if (adminView === "database" && adminDialog.open) await load("admin");
             feedback("Compactación terminada. Antes: "+numberFormat.format(before / 1000000)+
               " MB. Después: "+numberFormat.format(after / 1000000)+" MB.","success");
           } finally {
@@ -234,7 +235,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
     const close = input("date",row.close_date);
     const gift = input("date",row.gift_date);
     const cap = input("number",row.capacity);
-    cap.min=2;
+    cap.min=Math.max(2,row.count);
     cap.max=50;
     const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date());
     const reset = input("checkbox");
@@ -244,12 +245,14 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       const changed = close.value !== row.close_date;
       close.min = changed || row.close_date >= today ? today : row.close_date;
       gift.min = gift.value !== row.gift_date || row.gift_date >= today ? today : row.gift_date;
-      cap.disabled = !changed;
+      cap.disabled = !changed && (row.drawn || row.close_date < today);
       resetLabel.hidden = !row.drawn || !changed;
       if (resetLabel.hidden) reset.checked = false;
     }
     close.addEventListener("input",syncDates);
+    close.addEventListener("change",syncDates);
     gift.addEventListener("input",syncDates);
+    gift.addEventListener("change",syncDates);
     syncDates();
     close.required=gift.required=true;
     labeled(form,"Título",title);
@@ -292,15 +295,23 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       });
     }
   }
-  kind.addEventListener("change",() => {
-    offsets.admin = 0;
-    load("admin");
+  for (const option of get("admin-dashboard").querySelectorAll("[data-admin-view]")) {
+    option.addEventListener("click",() => {
+      adminView = option.dataset.adminView;
+      offsets.admin = 0;
+      get("admin-title").textContent = option.textContent;
+      adminDialog.showModal();
+      load("admin");
+    });
+  }
+  adminDialog.addEventListener("close",() => {
+    revisions.admin++;
+    get("admin-results").replaceChildren();
   });
 
   return {
     show(target) {
       if (target === "#support") load("support");
-      if (target === "#admin") load("admin");
     },
     events(rows,current,offset) {
       const key = JSON.stringify([offset,rows]);
@@ -324,7 +335,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
         get(selectors[page]).replaceChildren();
       }
       get("support-form").reset();
-      kind.value = "support";
+      adminView = null;
       eventPicker.replaceChildren(new Option("Consulta general",""));
       eventsVersion = "";
     }

@@ -99,7 +99,8 @@ test("el hash de administración no abre vistas privadas sin permisos",()=>{
   assert.equal(nodes.workspace.hidden,false);
   ctx.adminAllowed=true;
   window.hashchange();
-  assert.equal(nodes.admin.hidden,false);
+  assert.equal(nodes['admin-dashboard'].hidden,false);
+  assert.equal(nodes.admin.open,undefined);
   ctx.signedIn=false;
   window.hashchange();
   assert.equal(nodes.admin.hidden,true);

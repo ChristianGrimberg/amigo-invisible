@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./styles/cards.css?v=sorpresa">
 <link rel="stylesheet" href="./styles/event.css?v=1.4.7">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
-<link rel="stylesheet" href="./styles/story.css?v=1.6.8">
+<link rel="stylesheet" href="./styles/story.css?v=1.6.9">
 <link rel="icon" href="./assets/story/gift.svg" type="image/svg+xml">
 </head>
 <body>
@@ -219,10 +219,20 @@
 <div id="support-tickets"></div>
 <div class="profile-actions"><button id="support-prev" type="button" class="secondary">Anterior</button><button id="support-next" type="button" class="secondary">Siguiente</button></div>
 </section>
+<section id="admin-dashboard" hidden aria-labelledby="admin-dashboard-title">
+<h2 id="admin-dashboard-title" tabindex="-1">Administración</h2>
+<div class="admin-options">
+<button type="button" class="secondary" data-admin-view="support" aria-haspopup="dialog">Pedidos de soporte</button>
+<button type="button" class="secondary" data-admin-view="users" aria-haspopup="dialog">Usuarios registrados</button>
+<button type="button" class="secondary" data-admin-view="active" aria-haspopup="dialog">Sorteos vigentes</button>
+<button type="button" class="secondary" data-admin-view="history" aria-haspopup="dialog">Sorteos históricos</button>
+<button type="button" class="secondary" data-admin-view="audit" aria-haspopup="dialog">Historial de acciones</button>
+<button type="button" class="secondary" data-admin-view="database" aria-haspopup="dialog">Espacio de la base de datos</button>
+</div>
+</section>
 <dialog id="admin" hidden aria-labelledby="admin-title">
 <div class="dialog-heading"><h2 id="admin-title" tabindex="-1">Administración</h2><button id="close-admin" type="button" class="secondary" aria-label="Cerrar administración">×</button></div>
-<label for="admin-view">Consultar</label>
-<select id="admin-view"><option value="support">Pedidos de soporte</option><option value="users">Usuarios registrados</option><option value="active">Sorteos vigentes</option><option value="history">Sorteos históricos</option><option value="audit">Historial de acciones</option><option value="database">Espacio de la base de datos</option></select>
+
 <div id="admin-results"></div>
 <div class="profile-actions"><button id="admin-prev" type="button" class="secondary">Anterior</button><button id="admin-next" type="button" class="secondary">Siguiente</button></div>
 </dialog>
@@ -238,16 +248,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad">×</button></div>
 <div id="privacy-content"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.8">v1.6.8</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.6.9">v1.6.9</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.6.8</h2>
+<h2>v1.6.9</h2>
 <ul>
-<li>Administración permite ajustar fechas y cupos de sorteos vigentes y preparar un nuevo sorteo cuando haga falta.</li>
+<li>Administración muestra sus opciones en tarjetas y mejora la edición de fechas y cupos en móviles.</li>
 </ul>
 </section>
 </dialog>
@@ -283,6 +293,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <div id="site-notice" class="site-notice" popover="manual" hidden>
 <span class="notice-icon" aria-hidden="true"></span><div class="notice-text"><strong></strong><p></p></div>
 </div>
-<script type="module" src="./scripts/app.js?v=1.6.8"></script>
+<script type="module" src="./scripts/app.js?v=1.6.9"></script>
 </body>
 </html>
