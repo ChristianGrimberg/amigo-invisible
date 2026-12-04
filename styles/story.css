@@ -265,3 +265,12 @@ body:has(#account-menu:not([hidden])) .quick-nav a[aria-current="location"] { ba
   color: var(--ink);
   font-weight: 500;
 }
+
+#admin .nested input[type="date"] {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+#admin .nested input[type="checkbox"] { width: auto; margin-inline-end: .5rem; }

@@ -236,15 +236,34 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
     const cap = input("number",row.capacity);
     cap.min=2;
     cap.max=50;
-    cap.disabled = close.disabled = gift.disabled = row.drawn;
+    const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date());
+    const reset = input("checkbox");
+    const resetLabel = build("label","Anular las asignaciones y dejar el sorteo pendiente");
+    resetLabel.prepend(reset);
+    function syncDates() {
+      const changed = close.value !== row.close_date;
+      close.min = changed || row.close_date >= today ? today : row.close_date;
+      gift.min = gift.value !== row.gift_date || row.gift_date >= today ? today : row.gift_date;
+      cap.disabled = !changed;
+      resetLabel.hidden = !row.drawn || !changed;
+      if (resetLabel.hidden) reset.checked = false;
+    }
+    close.addEventListener("input",syncDates);
+    gift.addEventListener("input",syncDates);
+    syncDates();
     close.required=gift.required=true;
     labeled(form,"Título",title);
     labeled(form,"Cierre",close);
     labeled(form,"Entrega",gift);
-    labeled(form,"Cupo fijo (opcional)",cap);
+    labeled(form,"Cupo fijo (vacío para ilimitado)",cap);
+    form.append(resetLabel);
     submit(form,"Guardar cambios",action,async () => {
-      await rpc("admin_edit",{p_id:row.id,p_title:title.value,p_close:close.value,p_gift:gift.value,
-        p_capacity:cap.value ? Number(cap.value) : null});
+      if (row.drawn && close.value !== row.close_date && close.value > today && !reset.checked) {
+        throw new Error("Para reabrir la inscripción, marcá la opción de anular las asignaciones.");
+      }
+      if (reset.checked && !confirm("¿Anular las asignaciones actuales? Cuando cierre la inscripción, se podrá volver a sortear.")) return;
+      await rpc("admin_reschedule",{p_id:row.id,p_title:title.value,p_close:close.value,p_gift:gift.value,
+        p_capacity:cap.disabled ? row.capacity : (cap.value ? Number(cap.value) : null),p_reset:reset.checked});
       await load("admin");
       feedback("Sorteo actualizado.","success");
     });
