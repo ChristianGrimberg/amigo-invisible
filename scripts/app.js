@@ -197,6 +197,11 @@ function setLoginMode(createAccount) {
   password.value = "";
   password.autocomplete = createAccount ? "new-password" : "current-password";
   password.minLength = createAccount ? 8 : 0;
+  el("signup-email-field").hidden = !createAccount;
+  const contactEmail = el("signup-email");
+  contactEmail.disabled = !createAccount;
+  contactEmail.required = createAccount;
+  if (!createAccount) contactEmail.value = "";
   const repeat = el("repeat-password");
   repeat.value = "";
   repeat.setCustomValidity("");
@@ -982,14 +987,19 @@ try {
     if (!displayName) throw new Error("Ingresá un nombre para mostrar.");
     const emailField = el("profile-contact");
     if (!emailField.reportValidity()) return;
-    const contactEmail = emailField.value.trim() || null;
+    const contactEmail = emailField.value.trim().toLowerCase();
     const file = el("avatar-file").files[0];
     const avatar = removeAvatar ? null : file ? await avatarData(file) : profile?.avatar ?? null;
     const {error: writeError} = await client.from("amigo_profiles")
       .upsert({user_id:user.id,display_name:displayName,avatar,contact_email:contactEmail});
+    if (writeError?.code === "23505" && writeError.message === "amigo_email_taken") {
+      emailField.focus();
+      throw new Error("Ese correo ya está asociado a otra cuenta.");
+    }
+    if (writeError?.code === "23514") throw new Error("Ingresá un correo de contacto válido.");
     if (writeError) throw writeError;
     if (currentUser !== user.id) return;
-    profile = {display_name:displayName,avatar};
+    profile = {display_name:displayName,avatar,contact_email:contactEmail};
     el("avatar-file").value = "";
     renderProfile(user,profile);
     feedback("Perfil guardado.","success");
@@ -1177,14 +1187,15 @@ try {
       switchMode.disabled = true;
       try {
         if (isRegistration) {
-          const {data,error} = await client.functions.invoke("registrar-usuario",{body:{username,password}});
+          const {data,error} = await client.functions.invoke("registrar-usuario",{body:{username,password,contactEmail:el("signup-email").value.trim()}});
           if (error || data?.code !== "created") {
             const result = await error?.context?.json?.().catch(() => null);
             const messages = {
+              email_taken:"Ese correo ya está asociado a una cuenta. Usá otro o iniciá sesión.",
               username_taken:"Ese nombre de usuario ya está en uso. Elegí otro o iniciá sesión.",
               signup_limit:"Hay muchas altas en este momento. Volvé a intentar en un minuto.",
               weak_password:"Elegí una contraseña más segura e ingresala en ambos campos.",
-              invalid_input:"Revisá el nombre de usuario y las contraseñas."
+              invalid_input:"Revisá el nombre de usuario, el correo y las contraseñas."
             };
             throw new Error(messages[result?.code] || "No pudimos crear la cuenta. Volvé a intentar.");
           }

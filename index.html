@@ -48,7 +48,7 @@
 <label for="profile-display">Nombre y apellido</label>
 <input id="profile-display" maxlength="100" required autocomplete="name" autofocus>
 <label for="profile-contact">Correo de contacto</label>
-<input type="email" id="profile-contact" maxlength="254" autocomplete="email" aria-describedby="profile-contact-note">
+<input type="email" id="profile-contact" required maxlength="254" autocomplete="email" aria-describedby="profile-contact-note">
 <small id="profile-contact-note">El acceso y las inscripciones siguen asociados al correo con el que iniciás sesión.</small>
 <label for="avatar-file">Cambiar avatar</label>
 <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp">
@@ -71,6 +71,7 @@
 <form id="login-form" class="nested">
 <label for="login-username">Nombre de usuario</label><input id="login-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,29}" required>
 <label for="login-password">Contraseña</label><input id="login-password" type="password" autocomplete="current-password" required>
+<div id="signup-email-field" hidden><label for="signup-email">Correo de contacto</label><input id="signup-email" type="email" autocomplete="email" maxlength="254" disabled></div>
 <div id="repeat-password-field" hidden><label for="repeat-password">Repetí la contraseña</label><input id="repeat-password" type="password" autocomplete="new-password" disabled></div>
 <button type="button" id="google-login" class="secondary google-button">
 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -249,15 +250,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad">×</button></div>
 <div id="privacy-content"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.8.2">v1.8.2</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.8.3">v1.8.3</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.8.2</h2>
+<h2>v1.8.3</h2>
 <ul>
+<li>El correo se conserva al guardar el perfil y es obligatorio y único para las cuentas nuevas.</li>
 <li>Si el botón flotante está atenuado, el primer toque recupera su opacidad y el siguiente abre WhatsApp.</li>
 </ul>
 </section>
@@ -296,6 +298,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 </div>
 <button type="button" id="whatsapp-site" aria-describedby="whatsapp-position-help" aria-label="Compartir sitio por WhatsApp" title="Compartir sitio por WhatsApp"><span class="whatsapp-face" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4.4-1.3l-2.8.7.7-2.8A8 8 0 0 1 12 4zm-3 3c-.5 0-1.5.7-1.5 2.1 0 2.8 3.6 6.5 6.8 7.2 1.4.3 2.7-.6 2.9-1.5.1-.5 0-.7-.4-.9l-2-1c-.4-.2-.6 0-.9.4l-.6.7c-1.5-.6-2.8-1.8-3.5-3.2l.6-.7c.2-.3.3-.5.1-.9l-.9-2c-.1-.2-.3-.2-.6-.2z"/></svg></span></button>
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
-<script type="module" src="./scripts/app.js?v=1.8.2"></script>
+<script type="module" src="./scripts/app.js?v=1.8.3"></script>
 </body>
 </html>
