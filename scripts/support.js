@@ -33,11 +33,11 @@ function card(title,detail) {
   return item;
 }
 const columns = {
-  users:["Acciones","ID","Nombre","Usuario","Correo de contacto","Acceso","Alta","Último ingreso"],
+  users:["Acciones","ID","Avatar","Nombre","Usuario","Correo de contacto","Acceso","Alta","Último ingreso"],
   support:["Acciones","ID de soporte","Asunto","Estado","Fecha","Solicitante"],
-  audit:["Acción","Fecha","Usuario","ID del registro"],
-  active:["Acciones","Sorteo","Estado","Inscriptos","Cierre","Entrega"],
-  history:["Sorteo","Estado","Inscriptos","Cierre","Entrega"]
+  audit:["ID del registro","Acción","Fecha","Usuario"],
+  active:["Acciones","ID del sorteo","Sorteo","Código del sorteo","Estado","Inscriptos","Cierre","Entrega"],
+  history:["ID del sorteo","Sorteo","Código del sorteo","Estado","Inscriptos","Cierre","Entrega"]
 };
 function dataTable(headers,rows) {
   const scroll = build("div");
@@ -101,9 +101,7 @@ function submit(form,label,action,work) {
     action(button,work);
   });
 }
-function actorBadge(name,avatar) {
-  const badge = build("p");
-  badge.className = "admin-actor";
+function avatarIcon(name,avatar) {
   const initials = build("span",name.split(/\s+/).slice(0,2).map(word => Array.from(word)[0]).join("").toLocaleUpperCase("es-AR"));
   initials.className = "participant-avatar";
   initials.setAttribute("aria-hidden","true");
@@ -114,9 +112,14 @@ function actorBadge(name,avatar) {
     image.loading = "lazy";
     image.addEventListener("error",() => image.replaceWith(initials),{once:true});
     image.src = avatar;
-    badge.append(image);
-  } else badge.append(initials);
-  badge.append(build("span",name));
+    return image;
+  }
+  return initials;
+}
+function actorBadge(name,avatar) {
+  const badge = build("p");
+  badge.className = "admin-actor";
+  badge.append(avatarIcon(name,avatar),build("span",name));
   return badge;
 }
 
@@ -289,7 +292,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
         });
       });
     if (view === "users") {
-      const cells = [build("code",row.id),row.name || row.username || "Cuenta",row.username,
+      const nameLabel = row.name || row.username || "Cuenta";
+      const cells = [build("code",row.id),avatarIcon(nameLabel,row.avatar),nameLabel,row.username,
         row.contact_email || "Sin correo",row.method,stamp(row.created_at),stamp(row.last_sign_in_at)];
       const edit = build("details");
       edit.append(build("summary","Editar nombre y correo"));
@@ -345,10 +349,10 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       details.append(form);
       return {cells,controls:[edit,details]};
     }
-    if (view === "audit") return {cells:[auditLabels[row.action] || row.action,stamp(row.at),
-      actorBadge(row.actor || "Sistema",row.actor_avatar),row.target ? build("code",row.target) : "—"]};
+    if (view === "audit") return {cells:[row.target ? build("code",row.target) : "—",
+      auditLabels[row.action] || row.action,stamp(row.at),actorBadge(row.actor || "Sistema",row.actor_avatar)]};
 
-    const cells = [row.title,row.drawn ? "Realizado" : "Pendiente",String(row.count),
+    const cells = [build("code",row.id),row.title,row.join_code ? build("code",row.join_code) : "—",row.drawn ? "Realizado" : "Pendiente",String(row.count),
       displayDate(row.close_date),displayDate(row.gift_date)];
     if (view !== "active") return {cells};
     const details = build("details");
