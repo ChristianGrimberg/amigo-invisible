@@ -71,7 +71,9 @@ body { background: #eff8f7; }
   box-shadow: 0 12px 26px #284c4b28;
 }
 .hero-actions > button { border-radius: .9rem; }
-#open-login:hover, #join-code-guest:hover, #hero-next:hover { background: #365574; }
+#open-login:hover, #hero-next:hover { background: #365574; }
+.hero-actions > button:not(:disabled):hover { opacity: .85; }
+#join-code-guest:hover, #create-draw-guest:hover { background: #365574; }
 .hero-pages button[aria-current] { width: 2.25rem; }
 .hero-pages button[aria-current]::before { width: 1.55rem; height: .55rem; border-radius: 1rem; }
 .hero-pages button::before { background: #547575; }
