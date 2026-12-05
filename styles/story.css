@@ -171,7 +171,7 @@ body:has(#create-panel:not([hidden])) .quick-nav a[href="#create-panel"],
 #mine .gift-card-heading a, #past .gift-card-heading a { text-decoration: none; }
 #mine .gift-card-heading a:hover, #past .gift-card-heading a:hover { text-decoration: underline; }
 #event, #privacy-dialog, .privacy-page article { border: 1px solid var(--line); border-radius: 1.5rem; }
-#event .dialog-heading, #privacy-dialog .dialog-heading {
+#event .dialog-heading {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -179,7 +179,21 @@ body:has(#create-panel:not([hidden])) .quick-nav a[href="#create-panel"],
   padding-block: .5rem;
   border-bottom: 1px solid var(--line);
 }
-#privacy-dialog { width: min(46rem, calc(100% - 2rem)); }
+#privacy-dialog {
+  width: min(46rem, calc(100% - 2rem));
+  overflow: hidden;
+}
+#privacy-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#privacy-dialog .dialog-heading {
+  margin: 0;
+  padding-block: .5rem;
+  border-bottom: 1px solid var(--line);
+  background: inherit;
+}
+#privacy-content { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 #privacy-content h2 { font-size: 1.15rem; margin-block: 1.3rem .4rem; }
 .privacy-page article { position: relative; }
 .privacy-exit { position: absolute; top: .5rem; right: 1rem; font-size: 1.5rem; text-decoration: none; }
