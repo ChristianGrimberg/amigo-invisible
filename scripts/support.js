@@ -19,6 +19,7 @@ const statuses = {"pendiente":"Pendiente","en revision":"En revisión","resuelto
 const auditLabels = {
   "events.insert":"Creó un sorteo","events.update":"Editó un sorteo","events.draw":"Realizó un sorteo",
   "events.delete":"Eliminó un sorteo","members.insert":"Agregó una inscripción",
+  "members.manual_update":"Editó una inscripción manual",
   "amigo_profiles.insert":"Creó su perfil","amigo_profiles.update":"Editó su perfil","amigo_profiles.delete":"Eliminó el perfil",
   "amigo_profiles.signup":"Alta de usuario",
   "amigo_profiles.admin_update":"Actualizó un perfil",

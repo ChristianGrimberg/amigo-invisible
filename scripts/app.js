@@ -1,5 +1,5 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
-import { setupSupport } from "./support.js?v=1.9.6";
+import { setupSupport } from "./support.js?v=1.10.0";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
@@ -186,7 +186,6 @@ el("mode").addEventListener("change",() => {
 let current = invitation;
 let signedIn = false;
 let currentUser = null;
-let manual = false;
 let shown = null;
 const usernameDomain = "@amigo-invisible.invalid";
 
@@ -435,6 +434,72 @@ try {
     }));
   }
 
+  const manualPanel = el("manual-members");
+  const manualForm = el("manual-member-form");
+  let manualEvent = null;
+  let editedMember = null;
+
+  function resetManualForm() {
+    manualForm.reset();
+    editedMember = null;
+    el("manual-member-submit").textContent = "Agregar participante";
+    el("manual-member-cancel").hidden = true;
+  }
+
+  function renderManualMembers(event) {
+    const canManage = Boolean(event?.owner && event.can_add);
+    const nextEvent = canManage ? current : null;
+    if (nextEvent !== manualEvent) {
+      resetManualForm();
+      manualPanel.open = false;
+      manualEvent = nextEvent;
+    }
+    manualPanel.hidden = !canManage;
+    const members = canManage ? event.manual_members ?? [] : [];
+    el("manual-member-list").replaceChildren(...members.map(member => {
+      const item = document.createElement("li");
+      const identity = document.createElement("span");
+      identity.textContent = member.name + " · " + member.email;
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "secondary";
+      edit.textContent = "Editar";
+      edit.setAttribute("aria-label","Editar a " + member.name);
+      edit.addEventListener("click",() => {
+        editedMember = member.id;
+        el("manual-member-name").value = member.name;
+        el("manual-member-email").value = member.email;
+        el("manual-member-phone").value = member.phone ?? "";
+        el("manual-member-submit").textContent = "Guardar cambios";
+        el("manual-member-cancel").hidden = false;
+        el("manual-member-email").focus();
+      });
+      item.append(identity,edit);
+      return item;
+    }));
+  }
+
+  el("manual-member-cancel").addEventListener("click",() => {
+    resetManualForm();
+    el("manual-member-email").focus();
+  });
+  manualForm.addEventListener("submit",event => {
+    event.preventDefault();
+    const eventId = manualEvent;
+    const memberId = editedMember;
+    if (!eventId || eventId !== current) return;
+    action(event.submitter,async () => {
+      await rpc("save_manual_member",{
+        p_event:eventId,p_member:memberId,p_name:el("manual-member-name").value,
+        p_email:el("manual-member-email").value,p_phone:el("manual-member-phone").value
+      });
+      if (manualEvent !== eventId || current !== eventId) return;
+      if (editedMember === memberId) resetManualForm();
+      await Promise.all([loadEvent(),loadMine()]);
+      feedback(memberId ? "Participante actualizado." : "Participante agregado.","success");
+    });
+  });
+
   function render(event) {
     const previousRecipient = shown?.recipient;
     renderEventCalendar(event);
@@ -454,17 +519,14 @@ try {
     el("invite-code-line").hidden = !event.join_code;
     el("invite-code").textContent = event.join_code ?? "";
     el("run").hidden = !event.can_draw;
-    const nextManual = Boolean(event.can_add);
-    if (manual !== nextManual) el("join").reset();
-    manual = nextManual;
-    el("join").hidden = !(manual || (event.open && !event.joined && event.email));
-    el("join-title").textContent = manual ? "Sumar una persona" : "Inscribirme";
-    el("join-submit").textContent = manual ? "Sumar al sorteo" : "Confirmar inscripción";
-    el("email").readOnly = !manual;
-    const usernameAccount = !manual && event.email?.endsWith(usernameDomain);
+    renderManualMembers(event);
+    el("join").hidden = !(event.open && !event.joined && event.email);
+    el("join-title").textContent = "Inscribirme";
+    el("email").readOnly = true;
+    const usernameAccount = event.email?.endsWith(usernameDomain);
     el("join-email-field").hidden = Boolean(usernameAccount);
     el("email").disabled = Boolean(usernameAccount);
-    if (!manual) el("email").value = event.email ?? "";
+    el("email").value = event.email ?? "";
     el("personal").hidden = !event.recipient;
     if (previousRecipient !== event.recipient || !el("personal").firstChild) {
       el("personal").replaceChildren(...(event.recipient ? [revealControl(current,event.drawn && event.gift > event.today)] : []));
@@ -616,11 +678,11 @@ try {
     eventFromList = false;
     current = null;
     shown = null;
+    renderManualMembers(null);
     calendarMonth = null;
     eventRequest++;
     el("participants").hidden = true;
     el("join").reset();
-    manual = false;
     feedback("");
     showDrawView();
   }
@@ -647,6 +709,7 @@ try {
       feedback("");
       current = event.id;
       shown = null;
+      renderManualMembers(null);
       calendarMonth = null;
       el("participants").hidden = true;
       eventFromList = true;
@@ -893,7 +956,7 @@ try {
         return;
       }
       try {
-        await rpc("join",{p_event:current,p_name:name,p_phone:phone,p_email:email,p_manual:manual});
+        await rpc("join",{p_event:current,p_name:name,p_phone:phone,p_email:email,p_manual:false});
       } catch (error) {
         const id = enrollmentField(error);
         if (!id || el(id).disabled || el(id).readOnly) throw error;
@@ -902,7 +965,7 @@ try {
         return;
       }
       el("join").reset();
-      feedback(manual ? "Persona agregada." : "Inscripción confirmada.","success");
+      feedback("Inscripción confirmada.","success");
       await Promise.all([loadEvent(),loadMine()]);
     });
   });
@@ -1120,6 +1183,7 @@ try {
       accountMenu.open = false;
       el("join").reset();
       shown = null;
+      renderManualMembers(null);
       feedback("");
     }
     if (nextUser !== currentUser) {
