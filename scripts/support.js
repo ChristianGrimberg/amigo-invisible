@@ -33,7 +33,7 @@ function card(title,detail) {
   return item;
 }
 const columns = {
-  users:["Acciones","ID","Avatar","Nombre","Usuario","Correo de contacto","Acceso","Alta","Último ingreso"],
+  users:["Acciones","ID","Usuario","Correo de contacto","Acceso","Alta","Último ingreso"],
   support:["Acciones","ID de soporte","Asunto","Estado","Fecha","Solicitante"],
   audit:["ID del registro","Acción","Fecha","Usuario"],
   active:["Acciones","ID del sorteo","Sorteo","Código del sorteo","Estado","Inscriptos","Cierre","Entrega"],
@@ -272,7 +272,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
   function render(page,view,row,openTicket) {
     if (page === "support") return conversation(page,row,openTicket);
     if (view === "support") return {
-      cells:[build("code",row.id),row.subject,statuses[row.status],stamp(row.created_at),row.author],
+      cells:[build("code",row.id),row.subject,statuses[row.status],stamp(row.created_at),actorBadge(row.author || "Cuenta eliminada",row.author_avatar)],
       controls:[conversation(page,row,openTicket)],
       expanded:row.id === openTicket
     };
@@ -293,7 +293,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       });
     if (view === "users") {
       const nameLabel = row.name || row.username || "Cuenta";
-      const cells = [build("code",row.id),avatarIcon(nameLabel,row.avatar),nameLabel,row.username,
+      const cells = [build("code",row.id),actorBadge(nameLabel,row.avatar),
         row.contact_email || "Sin correo",row.method,stamp(row.created_at),stamp(row.last_sign_in_at)];
       const edit = build("details");
       edit.append(build("summary","Editar nombre y correo"));
