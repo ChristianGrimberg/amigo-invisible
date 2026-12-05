@@ -1,5 +1,5 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
-import { setupSupport } from "./support.js?v=1.9.0";
+import { setupSupport } from "./support.js?v=1.9.1";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
@@ -106,6 +106,10 @@ for (const link of viewLinks) {
   });
 }
 window.addEventListener("hashchange",syncHashView);
+el("close-support").addEventListener("click",() => {
+  focusOnHash = "#workspace";
+  location.hash = "#workspace";
+});
 el("close-admin").addEventListener("click",() => adminDialog.close());
 const root = new URL("./", location.href);
 function whatsappUrl(message, url) {
@@ -211,6 +215,11 @@ function setLoginMode(createAccount) {
   if (createAccount) feedback("Usá un nombre de usuario de 3 a 30 caracteres y una contraseña de al menos 8.");
 }
 el("open-login").addEventListener("click",() => loginDialog.showModal());
+const pendingCreateKey = "amigo-create-draw";
+el("create-draw-guest").addEventListener("click",() => {
+  sessionStorage.setItem(pendingCreateKey,"1");
+  loginDialog.showModal();
+});
 el("close-login").addEventListener("click",() => loginDialog.close());
 el("auth-mode").addEventListener("click",() => setLoginMode(!registering));
 function validateRepeatedPassword() {
@@ -223,6 +232,7 @@ for (const field of ["login-password","repeat-password"]) {
   el(field).addEventListener("input",() => el("repeat-password").setCustomValidity(""));
 }
 loginDialog.addEventListener("close",() => {
+  if (!signedIn) sessionStorage.removeItem(pendingCreateKey);
   el("login-form").reset();
   setLoginMode(false);
 });
@@ -1139,6 +1149,12 @@ try {
     showDrawView();
     el("profile").hidden = !signedIn;
     if (signedIn && !checkIdle()) return;
+    if (signedIn && sessionStorage.getItem(pendingCreateKey) === "1") {
+      sessionStorage.removeItem(pendingCreateKey);
+      focusOnHash = "#create-panel";
+      if (location.hash === focusOnHash) syncHashView();
+      else location.hash = focusOnHash;
+    }
     if (session) {
       renderProfile(session.user,null);
       setTimeout(() => loadProfile(session.user).catch(problem => feedback(errorText(problem),"error")),0);

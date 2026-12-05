@@ -20,6 +20,7 @@ const auditLabels = {
   "events.insert":"Creó un sorteo","events.update":"Editó un sorteo","events.draw":"Realizó un sorteo",
   "events.delete":"Eliminó un sorteo","members.insert":"Agregó una inscripción",
   "amigo_profiles.insert":"Creó su perfil","amigo_profiles.update":"Editó su perfil","amigo_profiles.delete":"Eliminó el perfil",
+  "amigo_profiles.signup":"Alta de usuario",
   "amigo_profiles.admin_update":"Actualizó un perfil",
   "support_requests.insert":"Envió un pedido","support_requests.update":"Actualizó un pedido",
   "auth.password_reset_by_admin":"Restableció una contraseña",
@@ -32,9 +33,10 @@ function card(title,detail) {
   return item;
 }
 const columns = {
-  users:["Nombre","Usuario","Correo de contacto","ID","Acceso","Alta","Último ingreso","Acciones"],
+  users:["Acciones","ID","Nombre","Usuario","Correo de contacto","Acceso","Alta","Último ingreso"],
+  support:["Acciones","ID de soporte","Asunto","Estado","Fecha","Solicitante"],
   audit:["Acción","Fecha","Usuario","ID del registro"],
-  active:["Sorteo","Estado","Inscriptos","Cierre","Entrega","Acciones"],
+  active:["Acciones","Sorteo","Estado","Inscriptos","Cierre","Entrega"],
   history:["Sorteo","Estado","Inscriptos","Cierre","Entrega"]
 };
 function dataTable(headers,rows) {
@@ -51,7 +53,7 @@ function dataTable(headers,rows) {
     head.append(cell);
   }
   const body = table.createTBody();
-  for (const {cells,controls} of rows) {
+  for (const {cells,controls,expanded = false} of rows) {
     const row = body.insertRow();
     cells.forEach(value => {
       const cell = row.insertCell();
@@ -61,17 +63,19 @@ function dataTable(headers,rows) {
     const button = build("button","Gestionar");
     button.type = "button";
     button.className = "secondary";
-    button.setAttribute("aria-expanded","false");
-    row.insertCell().append(button);
+    button.setAttribute("aria-expanded",String(expanded));
+    row.insertCell(0).append(button);
     const editor = body.insertRow();
-    editor.hidden = true;
+    editor.hidden = !expanded;
     const area = editor.insertCell();
     area.colSpan = headers.length;
     area.append(...controls);
     button.addEventListener("click",() => {
       editor.hidden = !editor.hidden;
       button.setAttribute("aria-expanded",String(!editor.hidden));
-      if (editor.hidden) area.querySelectorAll("details").forEach(detail => { detail.open = false; });
+      area.querySelectorAll("details").forEach(detail => {
+        if (editor.hidden || controls.length === 1) detail.open = !editor.hidden;
+      });
     });
   }
   scroll.append(table);
@@ -147,7 +151,7 @@ function databaseCard(row,refresh,compact) {
 function ticketCard(ticket) {
   const item = card(ticket.subject,[statuses[ticket.status],stamp(ticket.created_at),ticket.event].filter(Boolean).join(" · "));
   if (ticket.id) {
-    const reference = build("p","Ticket ");
+    const reference = build("p","ID de soporte ");
     reference.append(build("code",ticket.id));
     item.append(reference);
   }
@@ -231,7 +235,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       if (detail.open && !loaded) loadMessages().catch(error => feedback(errorText(error),"error"));
     });
     const form = build("form");
-    form.className = "nested";
+    form.className = "nested support-reply";
     const reply = build("textarea");
     reply.rows = 3;
     reply.maxLength = 2000;
@@ -263,7 +267,12 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
   }
 
   function render(page,view,row,openTicket) {
-    if (page === "support" || view === "support") return conversation(page,row,openTicket);
+    if (page === "support") return conversation(page,row,openTicket);
+    if (view === "support") return {
+      cells:[build("code",row.id),row.subject,statuses[row.status],stamp(row.created_at),row.author],
+      controls:[conversation(page,row,openTicket)],
+      expanded:row.id === openTicket
+    };
     if (view === "database") return databaseCard(row,() => load("admin"),
       button => {
         if (!confirm("¿Ejecutar VACUUM FULL en la base de datos? Las tablas procesadas se bloquearán temporalmente.")) return;
@@ -280,8 +289,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
         });
       });
     if (view === "users") {
-      const cells = [row.name || row.username || "Cuenta",row.username,row.contact_email || "Sin correo",
-        build("code",row.id),row.method,stamp(row.created_at),stamp(row.last_sign_in_at)];
+      const cells = [build("code",row.id),row.name || row.username || "Cuenta",row.username,
+        row.contact_email || "Sin correo",row.method,stamp(row.created_at),stamp(row.last_sign_in_at)];
       const edit = build("details");
       edit.append(build("summary","Editar nombre y correo"));
       const profileForm = build("form");
@@ -337,7 +346,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       return {cells,controls:[edit,details]};
     }
     if (view === "audit") return {cells:[auditLabels[row.action] || row.action,stamp(row.at),
-      actorBadge(row.actor || "Sistema o cuenta eliminada",row.actor_avatar),row.target ? build("code",row.target) : "—"]};
+      actorBadge(row.actor || "Sistema",row.actor_avatar),row.target ? build("code",row.target) : "—"]};
 
     const cells = [row.title,row.drawn ? "Realizado" : "Pendiente",String(row.count),
       displayDate(row.close_date),displayDate(row.gift_date)];
