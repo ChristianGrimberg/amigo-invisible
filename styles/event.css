@@ -187,3 +187,16 @@
 .database-actions button { margin: 0; }
 
 #share .invite-row .whatsapp-share { flex:none; }
+
+.admin-table-scroll { overflow-x: auto; margin-block: .75rem; }
+.admin-table { width: 100%; border-collapse: collapse; text-align: start; font-size: .9rem; }
+.admin-table th, .admin-table td { padding: .65rem; border-bottom: 1px solid #b8d2db; vertical-align: top; }
+.admin-table th { position: sticky; top: 0; background: #d9eeee; }
+.admin-table code { display: inline-block; min-width: 8rem; overflow-wrap: anywhere; }
+.admin-table details + details { margin-top: .6rem; }
+.admin-table .admin-actor { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.admin-table .nested { max-width: 32rem; }
+.support-thread { display: grid; gap: .6rem; margin-block: .75rem; }
+.support-thread article { background: #f5f9fb; border-radius: .65rem; padding: .75rem; }
+.support-thread small { display: block; }
+.support-thread p { white-space: pre-wrap; overflow-wrap: anywhere; }

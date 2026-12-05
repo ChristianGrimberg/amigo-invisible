@@ -20,6 +20,7 @@ const auditLabels = {
   "events.insert":"Creó un sorteo","events.update":"Editó un sorteo","events.draw":"Realizó un sorteo",
   "events.delete":"Eliminó un sorteo","members.insert":"Agregó una inscripción",
   "amigo_profiles.insert":"Creó su perfil","amigo_profiles.update":"Editó su perfil","amigo_profiles.delete":"Eliminó el perfil",
+  "amigo_profiles.admin_update":"Actualizó un perfil",
   "support_requests.insert":"Envió un pedido","support_requests.update":"Actualizó un pedido",
   "auth.password_reset_by_admin":"Restableció una contraseña",
   "auth.login":"Inició sesión","auth.logout":"Cerró sesión","auth.user_signedup":"Registró una cuenta","auth.user_deleted":"Eliminó una cuenta"
@@ -30,6 +31,53 @@ function card(title,detail) {
   item.append(build("h3",title),build("small",detail));
   return item;
 }
+const columns = {
+  users:["Nombre","Usuario","Correo de contacto","ID","Acceso","Alta","Último ingreso","Acciones"],
+  audit:["Acción","Fecha","Usuario","ID del registro"],
+  active:["Sorteo","Estado","Inscriptos","Cierre","Entrega","Acciones"],
+  history:["Sorteo","Estado","Inscriptos","Cierre","Entrega"]
+};
+function dataTable(headers,rows) {
+  const scroll = build("div");
+  scroll.className = "admin-table-scroll";
+  scroll.tabIndex = 0;
+  scroll.setAttribute("aria-label","Listado de administración");
+  const table = build("table");
+  table.className = "admin-table";
+  const head = table.createTHead().insertRow();
+  for (const label of headers) {
+    const cell = build("th",label);
+    cell.scope = "col";
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const {cells,controls} of rows) {
+    const row = body.insertRow();
+    cells.forEach(value => {
+      const cell = row.insertCell();
+      cell.append(value instanceof Node ? value : document.createTextNode(value ?? "—"));
+    });
+    if (!controls) continue;
+    const button = build("button","Gestionar");
+    button.type = "button";
+    button.className = "secondary";
+    button.setAttribute("aria-expanded","false");
+    row.insertCell().append(button);
+    const editor = body.insertRow();
+    editor.hidden = true;
+    const area = editor.insertCell();
+    area.colSpan = headers.length;
+    area.append(...controls);
+    button.addEventListener("click",() => {
+      editor.hidden = !editor.hidden;
+      button.setAttribute("aria-expanded",String(!editor.hidden));
+      if (editor.hidden) area.querySelectorAll("details").forEach(detail => { detail.open = false; });
+    });
+  }
+  scroll.append(table);
+  return scroll;
+}
+
 function labeled(form,label,field) {
   const wrap = build("label",label);
   wrap.append(field);
@@ -120,7 +168,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
   let selectedOffset = 0;
   eventPicker.addEventListener("change",() => { selectedOffset = pickerOffset; });
 
-  async function load(page) {
+  async function load(page,openTicket) {
     const revision = ++revisions[page];
     const view = adminView;
     const offset = offsets[page];
@@ -130,11 +178,14 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
     get(page+"-prev").hidden = get(page+"-next").hidden = !paginated;
     get(page+"-prev").disabled = get(page+"-next").disabled = true;
     try {
-      const rows = page === "support" ? await rpc("support_mine",{p_offset:offset})
-        : await rpc("admin_data",{p_view:view,p_offset:offset});
+      const {rows,has_more} = await rpc("panel_page",{p_view:page === "support" ? "my_support" : view,p_offset:offset});
       if (revision !== revisions[page]) return;
-      target.replaceChildren(...(rows.length ? rows.map(row => render(page,view,row)) : [build("p","No hay registros en esta página.")]));
-      get(page+"-next").disabled = rows.length < 20;
+      const rendered = rows.map(row => render(page,view,row,openTicket));
+      if (!rows.length) target.replaceChildren(build("p","No hay registros en esta página."));
+      else if (page === "admin" && columns[view]) target.replaceChildren(dataTable(columns[view],rendered));
+      else target.replaceChildren(...rendered);
+      get(page+"-page").textContent = paginated ? "Página "+(offset / 20 + 1) : "";
+      get(page+"-next").disabled = !has_more;
     } catch (error) {
       if (revision === revisions[page]) {
         target.replaceChildren();
@@ -148,32 +199,71 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
     }
   }
 
-  function render(page,view,row) {
-    if (page === "support" || view === "support") {
-      const item = ticketCard(row);
-      if (page === "support") {
-        if (row.response) item.append(build("h4","Respuesta de soporte"),build("p",row.response));
-        return item;
+  function conversation(page,row,openTicket) {
+    const item = ticketCard(row);
+    const detail = build("details");
+    detail.append(build("summary","Conversación"));
+    const messages = build("div");
+    messages.className = "support-thread";
+    messages.setAttribute("aria-live","polite");
+    const more = build("button","Ver más mensajes");
+    more.type = "button";
+    more.className = "secondary";
+    more.hidden = true;
+    let cursor = 0;
+    let loaded = false;
+
+    async function loadMessages() {
+      const batch = await rpc("support_thread",{p_id:row.id,p_after:cursor});
+      for (const message of batch.slice(0,50)) {
+        const entry = build("article");
+        entry.append(build("strong",message.from_support ? "Soporte" : "Solicitante"),
+          build("small",stamp(message.created_at)),build("p",message.message));
+        messages.append(entry);
+        cursor = message.id;
       }
-      const form = build("form");
-      form.className = "nested";
+      if (!cursor) messages.replaceChildren(build("p","Todavía no hay respuestas."));
+      more.hidden = batch.length <= 50;
+      loaded = true;
+    }
+    more.addEventListener("click",() => action(more,loadMessages));
+    detail.addEventListener("toggle",() => {
+      if (detail.open && !loaded) loadMessages().catch(error => feedback(errorText(error),"error"));
+    });
+    const form = build("form");
+    form.className = "nested";
+    const reply = build("textarea");
+    reply.rows = 3;
+    reply.maxLength = 2000;
+    if (page === "admin") {
       const state = build("select");
       for (const [value,label] of Object.entries(statuses)) state.add(new Option(label,value));
       state.value = row.status;
-      const reply = build("textarea");
-      reply.rows = 3;
-      reply.maxLength = 2000;
-      reply.value = row.response ?? "";
       labeled(form,"Estado",state);
-      labeled(form,"Respuesta para el usuario",reply);
+      labeled(form,"Nueva respuesta para el usuario",reply);
       submit(form,"Guardar revisión",action,async () => {
-        await rpc("admin_support",{p_id:row.id,p_status:state.value,p_response:reply.value});
-        await load("admin");
+        await rpc("admin_support",{p_id:row.id,p_status:state.value,p_response:reply.value.trim()});
+        await load(page,row.id);
         feedback("Pedido actualizado.","success");
       });
-      item.append(form);
-      return item;
+    } else {
+      reply.required = true;
+      labeled(form,"Tu respuesta",reply);
+      submit(form,"Enviar respuesta",action,async () => {
+        if (!reply.value.trim()) throw new Error("Escribí una respuesta.");
+        await rpc("support_reply",{p_id:row.id,p_message:reply.value.trim()});
+        await load(page,row.id);
+        feedback("Respuesta enviada.","success");
+      });
     }
+    detail.append(messages,more,form);
+    detail.open = row.id === openTicket;
+    item.append(detail);
+    return item;
+  }
+
+  function render(page,view,row,openTicket) {
+    if (page === "support" || view === "support") return conversation(page,row,openTicket);
     if (view === "database") return databaseCard(row,() => load("admin"),
       button => {
         if (!confirm("¿Ejecutar VACUUM FULL en la base de datos? Las tablas procesadas se bloquearán temporalmente.")) return;
@@ -190,9 +280,35 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
         });
       });
     if (view === "users") {
-      const item = card(row.name || row.username || "Cuenta",
-        [row.username,row.method,"Alta: "+stamp(row.created_at),"Último ingreso: "+stamp(row.last_sign_in_at)].filter(Boolean).join(" · "));
-      if (!row.can_reset) return item;
+      const cells = [row.name || row.username || "Cuenta",row.username,row.contact_email || "Sin correo",
+        build("code",row.id),row.method,stamp(row.created_at),stamp(row.last_sign_in_at)];
+      const edit = build("details");
+      edit.append(build("summary","Editar nombre y correo"));
+      const profileForm = build("form");
+      profileForm.className = "nested";
+      const name = input("text",row.name || row.username);
+      const email = input("email",row.contact_email);
+      name.required = email.required = true;
+      name.maxLength = 100;
+      email.maxLength = 254;
+      labeled(profileForm,"Nombre para mostrar",name);
+      labeled(profileForm,"Correo de contacto",email);
+      submit(profileForm,"Guardar perfil",action,async () => {
+        if (!name.value.trim()) throw new Error("Ingresá un nombre.");
+        try {
+          await rpc("admin_profile",{p_id:row.id,p_name:name.value,p_email:email.value});
+        } catch (error) {
+          if (error.code === "23505" && error.message === "amigo_email_taken") {
+            throw new Error("Ese correo ya está asociado a otra cuenta.");
+          }
+          if (error.code === "23514") throw new Error("Ingresá un correo de contacto válido.");
+          throw error;
+        }
+        await load("admin");
+        feedback("Perfil actualizado.","success");
+      });
+      edit.append(profileForm);
+      if (!row.can_reset) return {cells,controls:[edit]};
       const details = build("details");
       details.append(build("summary","Restablecer contraseña"));
       const form = build("form");
@@ -218,20 +334,14 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
           "Contraseña restablecida. El registro en el historial quedó pendiente.",result === "updated" ? "success" : "info");
       });
       details.append(form);
-      item.append(details);
-      return item;
+      return {cells,controls:[edit,details]};
     }
-    if (view === "audit") {
-      const item = card(auditLabels[row.action] || row.action,[stamp(row.at),row.target].filter(Boolean).join(" · "));
-      item.append(actorBadge(row.actor || "Sistema o cuenta eliminada",row.actor_avatar));
-      return item;
-    }
+    if (view === "audit") return {cells:[auditLabels[row.action] || row.action,stamp(row.at),
+      actorBadge(row.actor || "Sistema o cuenta eliminada",row.actor_avatar),row.target ? build("code",row.target) : "—"]};
 
-    const item = card(row.title,[
-      row.drawn ? "Realizado" : "Pendiente",row.count+" inscriptos",
-      "Cierre: "+displayDate(row.close_date),"Entrega: "+displayDate(row.gift_date)
-    ].join(" · "));
-    if (view !== "active") return item;
+    const cells = [row.title,row.drawn ? "Realizado" : "Pendiente",String(row.count),
+      displayDate(row.close_date),displayDate(row.gift_date)];
+    if (view !== "active") return {cells};
     const details = build("details");
     details.append(build("summary","Editar sorteo"));
     const form = build("form");
@@ -283,8 +393,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       feedback("Sorteo actualizado.","success");
     });
     details.append(form);
-    item.append(details);
-    return item;
+    return {cells,controls:[details]};
   }
 
   get("support-form").addEventListener("submit",event => {
