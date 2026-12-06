@@ -389,51 +389,6 @@ try {
   el("date-picker-cancel").addEventListener("click",() => datePicker.close());
   el("date-picker-clear").addEventListener("click",() => saveCreateDate(""));
 
-  function eventMilestoneStatuses(event) {
-    const pending = daysBetween(event.close,event.today);
-    const draw = event.drawn
-      ? "Sorteo realizado" + (event.draw_date ? " · " + displayDate(event.draw_date) : "")
-      : pending > 0 ? "Pendiente · " + until(event.close,event.today)
-      : event.total < 2 ? "Pendiente · se requieren dos personas" : "Pendiente de realizar";
-    return {
-      close: (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + until(event.close,event.today),
-      draw,
-      historical: event.drawn && event.gift <= event.today
-    };
-  }
-
-  function renderParticipants(event) {
-    const participants = event.participant_profiles ?? event.participants?.map(name => ({name}));
-    const list = el("participants");
-    if (list.hidden && Array.isArray(participants)) list.open = participants.length <= 10;
-    list.hidden = !Array.isArray(participants);
-    el("participants-title").textContent = "Participantes" + (participants ? " (" + participants.length + ")" : "");
-    el("participants-empty").hidden = participants?.length !== 0;
-    el("participants-list").replaceChildren(...(participants ?? []).map(({name,avatar}) => {
-      const item = document.createElement("li");
-      const initials = document.createElement("span");
-      initials.className = "participant-avatar";
-      initials.textContent = name.trim().split(/\s+/).slice(0,2)
-        .map(word => Array.from(word)[0]).join("").toLocaleUpperCase("es-AR") || "?";
-      initials.setAttribute("aria-hidden","true");
-      if (avatar) {
-        const image = document.createElement("img");
-        image.className = "participant-avatar";
-        image.alt = "";
-        image.loading = "lazy";
-        image.addEventListener("error",() => image.replaceWith(initials),{once:true});
-        image.src = avatar;
-        item.append(image);
-      } else {
-        item.append(initials);
-      }
-      const label = document.createElement("span");
-      label.textContent = name;
-      item.append(label);
-      return item;
-    }));
-  }
-
   const manualPanel = el("manual-members");
   const manualForm = el("manual-member-form");
   let manualEvent = null;
@@ -499,6 +454,51 @@ try {
       feedback(memberId ? "Participante actualizado." : "Participante agregado.","success");
     });
   });
+
+  function eventMilestoneStatuses(event) {
+    const pending = daysBetween(event.close,event.today);
+    const draw = event.drawn
+      ? "Sorteo realizado" + (event.draw_date ? " · " + displayDate(event.draw_date) : "")
+      : pending > 0 ? "Pendiente · " + until(event.close,event.today)
+      : event.total < 2 ? "Pendiente · se requieren dos personas" : "Pendiente de realizar";
+    return {
+      close: (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + until(event.close,event.today),
+      draw,
+      historical: event.drawn && event.gift <= event.today
+    };
+  }
+
+  function renderParticipants(event) {
+    const participants = event.participant_profiles ?? event.participants?.map(name => ({name}));
+    const list = el("participants");
+    if (list.hidden && Array.isArray(participants)) list.open = participants.length <= 10;
+    list.hidden = !Array.isArray(participants);
+    el("participants-title").textContent = "Participantes" + (participants ? " (" + participants.length + ")" : "");
+    el("participants-empty").hidden = participants?.length !== 0;
+    el("participants-list").replaceChildren(...(participants ?? []).map(({name,avatar}) => {
+      const item = document.createElement("li");
+      const initials = document.createElement("span");
+      initials.className = "participant-avatar";
+      initials.textContent = name.trim().split(/\s+/).slice(0,2)
+        .map(word => Array.from(word)[0]).join("").toLocaleUpperCase("es-AR") || "?";
+      initials.setAttribute("aria-hidden","true");
+      if (avatar) {
+        const image = document.createElement("img");
+        image.className = "participant-avatar";
+        image.alt = "";
+        image.loading = "lazy";
+        image.addEventListener("error",() => image.replaceWith(initials),{once:true});
+        image.src = avatar;
+        item.append(image);
+      } else {
+        item.append(initials);
+      }
+      const label = document.createElement("span");
+      label.textContent = name;
+      item.append(label);
+      return item;
+    }));
+  }
 
   function render(event) {
     const previousRecipient = shown?.recipient;
