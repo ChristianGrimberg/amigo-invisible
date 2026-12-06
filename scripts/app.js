@@ -451,7 +451,7 @@ try {
     const nextEvent = canManage ? current : null;
     if (nextEvent !== manualEvent) {
       resetManualForm();
-      manualPanel.open = false;
+      manualPanel.open = canManage && event.link_enrollment === false;
       manualEvent = nextEvent;
     }
     manualPanel.hidden = !canManage;
@@ -514,13 +514,13 @@ try {
     el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
       (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
     renderParticipants(event);
-    el("share").hidden = !event.owner;
+    el("share").hidden = !event.owner || event.link_enrollment === false;
     el("invite").value = eventLink(event.join_code ?? current);
     el("invite-code-line").hidden = !event.join_code;
     el("invite-code").textContent = event.join_code ?? "";
     el("run").hidden = !event.can_draw;
     renderManualMembers(event);
-    el("join").hidden = !(event.open && !event.joined && event.email);
+    el("join").hidden = !(event.link_enrollment !== false && event.open && !event.joined && event.email);
     el("join-title").textContent = "Inscribirme";
     el("email").readOnly = true;
     const usernameAccount = event.email?.endsWith(usernameDomain);
@@ -745,7 +745,8 @@ try {
     const shareActions = document.createElement("div");
     shareActions.className = "gift-share-actions";
     shareActions.append(share, whatsapp);
-    header.append(heading,shareActions);
+    header.append(heading);
+    if (event.link_enrollment !== false) header.append(shareActions);
     const badges = document.createElement("ul");
     badges.className = "gift-card-status";
     for (const [label,kind,symbol] of [
@@ -933,9 +934,10 @@ try {
       if (fixed && (!Number.isInteger(capacity) || capacity < 2 || capacity > 50)) {
         throw new Error("Ingresá un cupo de 2 a 50 personas.");
       }
-      const id = await rpc("create",{
+      const id = await rpc("create_with_enrollment",{
         p_title:el("title").value, p_gift:gift, p_close:close,
-        p_capacity:fixed ? capacity : null
+        p_capacity:fixed ? capacity : null,
+        p_link_enrollment:el("link-enrollment").checked
       });
       location.assign(eventLink(id));
     });
